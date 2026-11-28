@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "_macros.html" import alert_list, dot with context %}
+{% block title %}Network · Internet{% endblock %}
+
+{% block content %}
+<div id="live" class="hsh-stack">
+  <div class="nm-stats">
+    <div class="hsh-card nm-stat">
+      <span class="nm-stat__label">{{ dot('ok' if net.up else 'crit' if net.up is not none else 'off') }} Now</span>
+      <span class="nm-stat__value {{ 'nm-crit' if net.up == false }}">{{ 'Up' if net.up else 'Down' if net.up is not none else '—' }}</span>
+      <span class="nm-stat__sub">
+        {% if net.last %}Router {{ net.last.gw_ms|ms }} · Internet {{ net.last.ext_ms|ms }} · DNS {{ net.last.dns_ms|ms }}
+        {% else %}No checks yet{% endif %}
+      </span>
+    </div>
+    {% for label, key in [('Uptime 24 h', '24h'), ('Uptime 7 d', '7d'), ('Uptime 90 d', '90d')] %}
+    <div class="hsh-card nm-stat">
+      <span class="nm-stat__label">{{ label }}</span>
+      <span class="nm-stat__value">{{ uptime[key]|pct(2) }}</span>
+    </div>
+    {% endfor %}
+    <div class="hsh-card nm-stat">
+      <span class="nm-stat__label">Outages · 30 d</span>
+      <span class="nm-stat__value {{ 'nm-warn' if outage_count_30d }}">{{ outage_count_30d }}</span>
+    </div>
+  </div>
+
+  <section class="hsh-card">
+    <div class="hsh-row nm-card-head">
+      <h2>Latency</h2>
+      <span class="hsh-spacer"></span>
+      <div class="hsh-chips">
+        <a class="hsh-chip" href="{{ url_for('internet', span='24h') }}" aria-pressed="{{ 'true' if span != '7d' else 'false' }}">24 h</a>
+        <a class="hsh-chip" href="{{ url_for('internet', span='7d') }}" aria-pressed="{{ 'true' if span == '7d' else 'false' }}">7 days</a>
+      </div>
+    </div>
+    <div class="hsh-chart" data-chart='{{ latency_chart }}'></div>
+    <p class="hsh-muted hsh-small">Average round-trip to 1.1.1.1 / 8.8.8.8. Red bands are outages; gaps mean no data.</p>
+  </section>
+
+  <section class="hsh-card">
+    <div class="hsh-row nm-card-head">
+      <h2>Speed tests</h2>
+      <span class="hsh-spacer"></span>
+      {% if speedtest_enabled %}
+      <button id="run-speedtest" class="hsh-btn hsh-btn--primary" type="button" data-url="{{ url_for('queue_speedtest') }}"
+              data-status="{{ url_for('command_status', cid=0) }}" {% if pending %}data-pending="{{ pending.id }}" disabled{% endif %}>
+        <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#refresh"/></svg>{{ 'Running…' if pending else 'Run speed test' }}
+      </button>
+      {% else %}
+      <span class="hsh-badge">Disabled: set SPEEDTEST_ACCEPT_LICENSE=true</span>
+      {% endif %}
+    </div>
+    <div class="hsh-chart" data-chart='{{ speed_chart }}'></div>
+    {% if tests %}
+    <table class="hsh-table">
+      <thead><tr><th>When</th><th>Download</th><th>Upload</th><th>Ping</th><th>Server</th></tr></thead>
+      <tbody>
+      {% for s in tests %}
+        <tr>
+          <td>{{ s.ts|when }}</td>
+          {% if s.status == 'ok' %}
+          <td><strong>{{ s.down_mbps }}</strong> Mbps</td><td>{{ s.up_mbps }} Mbps</td>
+          <td>{{ s.ping_ms|round(1) if s.ping_ms is not none else '—' }} ms</td>
+          <td class="hsh-muted">{{ s.server or '—' }}</td>
+          {% else %}
+          <td colspan="4" class="nm-crit">Failed: {{ s.error }}</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+
+  <section class="hsh-card">
+    <h2>Outages</h2>
+    {% if outages %}
+    <table class="hsh-table">
+      <thead><tr><th>Started</th><th>Duration</th><th>Where</th></tr></thead>
+      <tbody>
+      {% for o in outages %}
+        <tr>
+          <td>{{ o.start|when }}</td>
+          <td>{{ o.duration_s|duration }}</td>
+          <td>{{ 'ISP side (router reachable)' if o.cause == 'upstream' else 'Inside the house (router unreachable)' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="hsh-muted">No outages recorded.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const live = HSH.liveRegion("#live", 30000, (el) => { HSH.chart.render(el); bind(); });
+
+  function bind() {
+    const btn = document.getElementById("run-speedtest");
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    if (btn.dataset.pending) watch(btn, btn.dataset.pending);
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        const r = await HSH.api(btn.dataset.url, { method: "POST", body: {} });
+        HSH.toast("Speed test started (about 30 s)");
+        watch(btn, r.id);
+      } catch (e) { HSH.toast(e.message, "crit"); btn.disabled = false; }
+    });
+  }
+
+  function watch(btn, id) {
+    btn.lastChild.textContent = "Running…";
+    const url = btn.dataset.status.replace(/0$/, id);
+    const timer = setInterval(async () => {
+      try {
+        const c = await HSH.api(url);
+        if (c.status === "done" || c.status === "failed") {
+          clearInterval(timer);
+          HSH.toast(c.status === "done" ? "Speed test finished" : `Speed test failed: ${(c.result || {}).error || ""}`,
+                    c.status === "done" ? undefined : "crit");
+          live.now();
+        }
+      } catch (_) { /* keep polling */ }
+    }, 3000);
+  }
+  bind();
+});
+</script>
+{% endblock %}

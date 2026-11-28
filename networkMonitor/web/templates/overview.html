@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import alert_list, meter, dot, guest_badge with context %}
+{% block title %}Network · Overview{% endblock %}
+
+{% block content %}
+<div id="live" class="hsh-stack">
+  {{ alert_list(alerts) }}
+
+  <div class="nm-stats">
+    <a class="hsh-card nm-stat" href="{{ url_for('internet') }}">
+      <span class="nm-stat__label">{{ dot('ok' if net.up else 'crit' if net.up is not none else 'off') }} Internet</span>
+      {% if net.up is none %}
+        <span class="nm-stat__value hsh-muted">—</span><span class="nm-stat__sub">Waiting for first check</span>
+      {% elif net.up %}
+        <span class="nm-stat__value">{{ '%.0f'|format(net.last.ext_ms) if net.last.ext_ms is not none else 'Up' }}<small>{{ ' ms' if net.last.ext_ms is not none }}</small></span>
+        <span class="nm-stat__sub">{{ net.uptime_24h|pct(2) }} uptime · 24 h</span>
+      {% else %}
+        <span class="nm-stat__value nm-crit">Down</span>
+        <span class="nm-stat__sub">since {{ net.outage.start|when if net.outage else 'just now' }}</span>
+      {% endif %}
+    </a>
+    <a class="hsh-card nm-stat" href="{{ url_for('devices', filter='online') }}">
+      <span class="nm-stat__label">Devices online</span>
+      <span class="nm-stat__value">{{ counts.online }}<small> / {{ counts.all }}</small></span>
+      <span class="nm-stat__sub">{{ counts['5g'] }} on 5 GHz · {{ counts['2g'] }} on 2.4 GHz{% if counts.wired %} · {{ counts.wired }} wired{% endif %}</span>
+    </a>
+    <a class="hsh-card nm-stat" href="{{ url_for('devices', filter='new') }}">
+      <span class="nm-stat__label">New devices</span>
+      <span class="nm-stat__value {{ 'nm-warn' if counts.new }}">{{ counts.new }}</span>
+      <span class="nm-stat__sub">{{ 'Tap to review and name' if counts.new else 'All devices known' }}</span>
+    </a>
+    <a class="hsh-card nm-stat" href="{{ url_for('system') }}">
+      <span class="nm-stat__label">Guest Wi-Fi</span>
+      <span class="nm-stat__value">{{ guest_badge(wifi) }}</span>
+      <span class="nm-stat__sub">{{ 'verified ' ~ (wifi.verified_at|ago) if wifi.verified_at else 'not checked yet' }}</span>
+    </a>
+  </div>
+
+  <section class="hsh-card">
+    <div class="hsh-row nm-card-head">
+      <h2>Latency · last 24 h</h2>
+      <span class="hsh-spacer"></span>
+      {% if net.avg_ms_24h is not none %}<span class="hsh-muted hsh-small">avg {{ net.avg_ms_24h }} ms</span>{% endif %}
+    </div>
+    <div class="hsh-chart" data-chart='{{ latency_chart }}'></div>
+  </section>
+
+  <section>
+    <h2 class="nm-section-title">Deco mesh</h2>
+    {% if nodes %}
+    <div class="nm-nodes">
+      {% for n in nodes %}
+      <div class="hsh-card nm-node {{ '' if n.healthy else 'nm-node--bad' }}">
+        <div class="hsh-row">
+          {{ dot('ok' if n.healthy else 'crit') }}
+          <strong class="nm-node__name">{{ n.name }}</strong>
+          <span class="hsh-badge">{{ 'Main' if n.role == 'master' else 'Satellite' }}</span>
+        </div>
+        <dl class="hsh-kv">
+          <dt>Status</dt><dd>{{ 'Offline' if not n.online else n.status|capitalize }}</dd>
+          <dt>Internet</dt><dd>{{ (n.inet_status or '—')|capitalize }}</dd>
+          {% if n.role != 'master' %}
+          <dt>Backhaul</dt>
+          <dd class="nm-backhaul">
+            <span>2.4 {{ meter(n.level_2g) }}</span>
+            <span>5 {{ meter(n.level_5g) }}</span>
+          </dd>
+          <dt>Uplink</dt><dd>{{ n.parent_name or '—' }}</dd>
+          {% else %}
+          <dt>Role</dt><dd>Connected to ISP router</dd>
+          {% endif %}
+          <dt>IP</dt><dd>{{ n.ip or '—' }}</dd>
+        </dl>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="hsh-card hsh-muted">No Deco data yet. {{ 'The collector is not running.' if collector.stale else 'Waiting for the first poll.' }}</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>document.addEventListener("DOMContentLoaded", () => HSH.liveRegion("#live", 30000, (el) => HSH.chart.render(el)));</script>
+{% endblock %}

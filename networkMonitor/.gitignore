@@ -1,0 +1,22 @@
+# Secrets / local config (.env holds the Deco / TP-Link ID password)
+.env
+.env.*
+!.env.example
+
+# Runtime data: network.db (device names, MACs, IPs, history) and web_secret_key
+data/
+*.db
+*.db-wal
+*.db-shm
+*secret_key*
+
+# Probe output: raw Deco captures with real device names and MACs
+tools/output/
+
+# Downloaded at image build time
+oui.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/

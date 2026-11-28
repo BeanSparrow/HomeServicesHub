@@ -1,0 +1,6 @@
+# Ubuntu server override: the collector joins the host network so ARP scanning sees real MACs.
+services:
+  network-collector:
+    network_mode: host
+    environment:
+      LAN_SCAN_MODE: arp

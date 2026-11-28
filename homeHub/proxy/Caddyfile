@@ -1,0 +1,25 @@
+# Home Services Hub — LAN reverse proxy.
+# Module routes live in ./routes/<id>.caddy (one file per module).
+# After adding/removing a route file:
+#   docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
+{
+	auto_https off
+}
+
+:80 {
+	encode gzip
+
+	# Hub-only endpoints used by modules over the internal Docker network.
+	# Never reachable from the LAN.
+	handle /api/internal/* {
+		respond "Not found" 404
+	}
+
+	# Module routes (handle_path blocks, more specific than "/").
+	import routes/*.caddy
+
+	# Everything else: hub (dashboard, admin, /kit/ shared UI kit).
+	handle {
+		reverse_proxy hub:5000
+	}
+}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Admin · {{ household }}{% endblock %}
+{% block heading %}Admin{% endblock %}
+
+{% block header_right %}
+<span class="hsh-badge hsh-badge--ok"><svg class="hsh-icon" style="width:16px;height:16px"><use href="/kit/icons.svg#user"/></svg>{{ admin }}</span>
+<form method="post" action="{{ url_for('admin.lock') }}">
+  <button class="hsh-btn" type="submit"><svg class="hsh-icon"><use href="/kit/icons.svg#lock"/></svg>Lock</button>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="hsh-stack">
+
+  <!-- Modules -->
+  <section class="hsh-card admin-section" id="modules">
+    <h2>Modules</h2>
+    {% if modules %}
+    <table class="hsh-table">
+      <thead><tr><th>Module</th><th>Status</th><th>Public path</th><th>Internal URL</th><th>Version</th></tr></thead>
+      <tbody>
+      {% for m in modules %}
+        {% set state = {'ok': 'ok', 'degraded': 'warn', 'down': 'crit'}.get(m.status, '') %}
+        <tr>
+          <td><strong>{{ m.manifest.name }}</strong> <span class="hsh-muted hsh-small">{{ m.id }}</span></td>
+          <td>
+            <span class="hsh-badge {{ 'hsh-badge--' ~ state if state else '' }}">
+              <span class="hsh-dot {{ 'hsh-dot--' ~ state if state else '' }}"></span>
+              {{ {'ok': 'Online', 'degraded': 'Degraded', 'down': 'Offline', 'disabled': 'Disabled'}.get(m.status, m.status) }}
+            </span>
+            {% if m.detail %}<div class="hsh-muted hsh-small">{{ m.detail }}</div>{% endif %}
+          </td>
+          <td><a href="{{ m.path }}">{{ m.path }}</a></td>
+          <td><code>{{ m.url }}</code></td>
+          <td>{{ m.manifest.version or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="hsh-muted">No modules registered.</p>
+    {% endif %}
+    <p class="hsh-muted hsh-small" style="margin-top:12px">Registry file: <code>{{ modules_file }}</code></p>
+  </section>
+
+  <!-- Household members -->
+  <section class="hsh-card admin-section" id="members">
+    <h2>Household members</h2>
+    {% for u in users %}
+    <div class="admin-member">
+      <span class="admin-avatar" style="background: {{ u.color }}">{{ u.name[:1]|upper }}</span>
+      <div>
+        <strong>{{ u.name }}</strong>
+        <div class="hsh-muted hsh-small">Added {{ u.created_at[:10] }}</div>
+      </div>
+      <details class="admin-edit">
+        <summary class="hsh-btn">Edit</summary>
+        <div class="admin-edit__body">
+          <form class="admin-form" method="post" action="{{ url_for('admin.edit_user', user_id=u.id) }}" autocomplete="off">
+            <div class="hsh-field"><label>Name</label><input class="hsh-input" name="name" maxlength="40" required value="{{ u.name }}"></div>
+            <div class="hsh-field"><label>Colour</label><input class="hsh-input" name="color" type="color" value="{{ u.color }}"></div>
+            <div class="hsh-field"><label>New PIN (optional)</label><input class="hsh-input" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6"></div>
+            <div class="hsh-field"><label>Confirm new PIN</label><input class="hsh-input" name="pin2" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6"></div>
+            <button class="hsh-btn hsh-btn--primary" type="submit">Save</button>
+          </form>
+          {% if users|length > 1 %}
+          <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" class="js-confirm" data-confirm="Remove {{ u.name }}?" style="margin-top:12px">
+            <button class="hsh-btn hsh-btn--danger" type="submit"><svg class="hsh-icon"><use href="/kit/icons.svg#trash"/></svg>Remove member</button>
+          </form>
+          {% endif %}
+        </div>
+      </details>
+    </div>
+    {% endfor %}
+
+    <h3 style="margin:24px 0 12px">Add member</h3>
+    <form class="admin-form" method="post" action="{{ url_for('admin.add_user') }}" autocomplete="off">
+      <div class="hsh-field"><label for="n-name">Name</label><input class="hsh-input" id="n-name" name="name" maxlength="40" required></div>
+      <div class="hsh-field"><label for="n-color">Colour</label><input class="hsh-input" id="n-color" name="color" type="color" value="{{ next_color }}"></div>
+      <div class="hsh-field"><label for="n-pin">PIN (4–6 digits)</label><input class="hsh-input" id="n-pin" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required></div>
+      <div class="hsh-field"><label for="n-pin2">Confirm PIN</label><input class="hsh-input" id="n-pin2" name="pin2" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required></div>
+      <button class="hsh-btn hsh-btn--primary" type="submit"><svg class="hsh-icon"><use href="/kit/icons.svg#plus"/></svg>Add</button>
+    </form>
+  </section>
+
+  <!-- Activity -->
+  <section class="hsh-card admin-section" id="activity">
+    <h2>Activity</h2>
+    {% if log %}
+    <table class="hsh-table admin-log">
+      <thead><tr><th>When</th><th>Who</th><th>Module</th><th>Action</th><th>Detail</th></tr></thead>
+      <tbody>
+      {% for e in log %}
+        <tr><td>{{ e.ts|replace('T', ' ') }}</td><td>{{ e.user }}</td><td>{{ e.module }}</td><td>{{ e.action }}</td><td class="hsh-muted">{{ e.detail or '' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="hsh-muted">No protected actions yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("form.js-confirm").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      if (form.dataset.confirmed) return;
+      e.preventDefault();
+      if (await HSH.confirm({ title: form.dataset.confirm, okText: "Remove", danger: true })) {
+        form.dataset.confirmed = "1";
+        form.submit();
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Setup · {{ household }}{% endblock %}
+{% block heading %}Setup{% endblock %}
+
+{% block content %}
+<div class="hub-center">
+  <form class="hsh-card admin-form admin-form--narrow" method="post" autocomplete="off">
+    <div>
+      <h2>Welcome</h2>
+      <p class="hsh-muted">Create the first household member. Their PIN unlocks admin and approves protected actions in every module.</p>
+    </div>
+    <div class="hsh-field">
+      <label for="name">Name</label>
+      <input class="hsh-input" id="name" name="name" maxlength="40" required value="{{ form.name }}">
+    </div>
+    <div class="hsh-field">
+      <label for="color">Colour</label>
+      <input class="hsh-input" id="color" name="color" type="color" value="{{ form.color }}">
+    </div>
+    <div class="hsh-field">
+      <label for="pin">PIN (4–6 digits)</label>
+      <input class="hsh-input" id="pin" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required>
+    </div>
+    <div class="hsh-field">
+      <label for="pin2">Confirm PIN</label>
+      <input class="hsh-input" id="pin2" name="pin2" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required>
+    </div>
+    <button class="hsh-btn hsh-btn--primary hsh-btn--lg" type="submit">Create member</button>
+  </form>
+</div>
+{% endblock %}

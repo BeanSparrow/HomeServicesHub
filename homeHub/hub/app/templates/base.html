@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6f5e">
+  <title>{% block title %}{{ household }}{% endblock %}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/kit/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/kit/hsh.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='hub.css') }}">
+  <script src="/kit/hsh.js" defer></script>
+</head>
+<body>
+  {% block header %}
+  <header class="hsh-header">
+    <a class="hsh-btn hsh-btn--ghost hsh-btn--icon" href="{{ url_for('views.dashboard') }}" aria-label="Home">
+      <svg class="hsh-icon"><use href="/kit/icons.svg#home"/></svg>
+    </a>
+    <div class="hsh-header__title"><span>{% block heading %}{{ household }}{% endblock %}</span></div>
+    <div class="hsh-header__right">
+      {% block header_right %}<span class="hsh-clock" data-hsh-clock="time"></span>{% endblock %}
+    </div>
+  </header>
+  {% endblock %}
+
+  <main class="hsh-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="hsh-alerts">
+        {% for cat, msg in messages %}
+        <div class="hsh-alert {{ 'hsh-alert--crit' if cat == 'crit' else '' }}" role="status">{{ msg }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

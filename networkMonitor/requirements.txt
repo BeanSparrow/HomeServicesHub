@@ -1,0 +1,6 @@
+tplinkrouterc6u==5.43.0   # pinned: the collector relies on client.request() and raw response shapes
+APScheduler>=3.11,<4
+icmplib>=3.0.4,<4
+requests>=2.32,<3
+Flask>=3.1,<4             # web UI
+gunicorn>=23,<24

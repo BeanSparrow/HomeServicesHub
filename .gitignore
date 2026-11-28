@@ -1,0 +1,38 @@
+# Home Services Hub: repository-wide ignores (each service folder also has its own .gitignore).
+
+# ---- Secrets / local configuration -------------------------------------
+.env
+.env.*
+!.env.example
+*secret_key*
+*.pem
+*.key
+
+# ---- Runtime data (databases hold PIN hashes, device names, MACs) -------
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ---- Tool output (raw Deco captures contain device names and MACs) ------
+**/tools/output/
+
+# ---- Python ------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ---- Editors / OS / local agent settings -------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/settings.local.json

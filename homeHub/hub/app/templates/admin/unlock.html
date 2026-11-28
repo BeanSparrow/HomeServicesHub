@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Admin · {{ household }}{% endblock %}
+{% block heading %}Admin{% endblock %}
+
+{% block content %}
+<div class="hub-center">
+  <div class="hsh-empty">
+    <svg class="hsh-icon"><use href="/kit/icons.svg#lock"/></svg>
+    <h2>Admin is locked</h2>
+    <p>Enter a household PIN to continue.</p>
+    <button id="unlock" class="hsh-btn hsh-btn--primary hsh-btn--lg" type="button">Enter PIN</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const url = {{ url_for('admin.unlock', next=next)|tojson }};
+  const ask = async () => {
+    const result = await HSH.requestPin({
+      title: "Unlock admin",
+      onSubmit: async (pin) => {
+        try {
+          const data = await HSH.api(url, { method: "POST", body: { pin } });
+          return { ok: true, value: data };
+        } catch (e) {
+          if (e.status === 401 || e.status === 429) return { ok: false, error: e.message };
+          throw e;
+        }
+      },
+    });
+    if (result) location.href = result.next;
+  };
+  document.getElementById("unlock").addEventListener("click", ask);
+  ask();
+});
+</script>
+{% endblock %}

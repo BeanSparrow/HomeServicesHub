@@ -1,0 +1,58 @@
+/* Hub-only styles (dashboard + admin). Shared components live in /kit/hsh.css. */
+
+/* ---------- Dashboard header ---------- */
+.hub-header { height: 88px; }
+.hub-brand { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.hub-brand__mark {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+  background: var(--hsh-accent); color: var(--hsh-accent-ink);
+}
+.hub-brand__name { font-size: 22px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-clock { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.hub-clock__time { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hub-clock__date { font-size: 14px; color: var(--hsh-muted); }
+.hub-header .hsh-header__right { flex: 1; justify-content: flex-end; }
+
+/* ---------- Tiles ---------- */
+.hub-grid {
+  display: grid; gap: var(--hsh-gap);
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-auto-rows: minmax(190px, auto);
+}
+.hub-tile {
+  --tile-color: var(--hsh-accent);
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 20px; min-height: 190px;
+  background: var(--hsh-surface); color: var(--hsh-ink); text-decoration: none;
+  border: 1px solid var(--hsh-line); border-radius: var(--hsh-radius);
+  box-shadow: var(--hsh-shadow);
+  border-top: 4px solid var(--tile-color);
+  transition: transform .08s ease;
+  user-select: none;
+}
+.hub-tile:active { transform: scale(.985); }
+.hub-tile:focus-visible { outline: 3px solid var(--tile-color); outline-offset: 2px; }
+.hub-tile__head { display: flex; align-items: center; gap: 12px; }
+.hub-tile__icon {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+  background: color-mix(in srgb, var(--tile-color) 15%, transparent); color: var(--tile-color);
+}
+.hub-tile__name { font-size: 19px; font-weight: 650; flex: 1; }
+.hub-tile__body { flex: 1; }
+.hub-tile__desc { margin: 0; }
+
+/* ---------- Admin ---------- */
+.admin-section { scroll-margin-top: 100px; }
+.admin-member { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center;
+  padding: 12px 0; border-top: 1px solid var(--hsh-line); }
+.admin-member:first-of-type { border-top: 0; }
+.admin-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font-weight: 700; }
+.admin-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
+.admin-form--narrow { grid-template-columns: 1fr; max-width: 420px; }
+details.admin-edit > summary { list-style: none; }
+details.admin-edit > summary::-webkit-details-marker { display: none; }
+details.admin-edit[open] { grid-column: 1 / -1; }
+.admin-edit__body { margin-top: 12px; }
+.admin-log td:first-child { white-space: nowrap; color: var(--hsh-muted); font-variant-numeric: tabular-nums; }
+.hub-center { min-height: calc(100dvh - var(--hsh-header-h) - 64px); display: grid; place-items: center; }

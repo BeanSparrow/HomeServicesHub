@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hsh-grid">
+  <section class="hsh-card">
+    <h2>Shared tap counter</h2>
+    <div class="hsh-stat" style="margin-bottom:20px">
+      <div class="hsh-stat__item"><span class="hsh-stat__value" id="today">{{ today }}</span><span class="hsh-stat__label">Today</span></div>
+      <div class="hsh-stat__item"><span class="hsh-stat__value" id="total">{{ total }}</span><span class="hsh-stat__label">All time</span></div>
+    </div>
+    <div class="hsh-row">
+      <button id="tap" class="hsh-btn hsh-btn--primary hsh-btn--lg" type="button"
+              data-url="{{ url_for('tap') }}">
+        <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#plus"/></svg>Tap
+      </button>
+      <button id="reset" class="hsh-btn hsh-btn--lg" type="button"
+              data-url="{{ url_for('reset') }}">
+        <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#lock"/></svg>Reset
+      </button>
+    </div>
+    <p class="hsh-muted hsh-small" style="margin-top:16px">Tap is open to everyone. Reset is a protected action and asks for a household PIN.</p>
+  </section>
+
+  <section class="hsh-card">
+    <h2>Recent taps</h2>
+    {% if recent %}
+    <ul class="hsh-list">
+      {% for t in recent %}
+      <li><span class="hsh-list__text">{{ t.user }}</span><span class="hsh-list__meta">{{ t.ts|replace('T', ' ') }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hsh-muted">No taps yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const tapBtn = document.getElementById("tap");
+  const resetBtn = document.getElementById("reset");
+
+  tapBtn.addEventListener("click", async () => {
+    try {
+      const d = await HSH.api(tapBtn.dataset.url, { method: "POST", body: {} });
+      document.getElementById("today").textContent = d.today;
+      document.getElementById("total").textContent = d.total;
+    } catch (e) { HSH.toast(e.message, "crit"); }
+  });
+
+  resetBtn.addEventListener("click", async () => {
+    const result = await HSH.protectedAction({
+      title: "Reset counter",
+      text: "Enter your PIN to clear all taps.",
+      url: resetBtn.dataset.url,
+    });
+    if (result) {
+      HSH.toast(`Cleared ${result.cleared} taps (${result.user.name})`);
+      setTimeout(() => location.reload(), 800);
+    }
+  });
+});
+</script>
+{% endblock %}

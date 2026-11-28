@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Services Hub — Functional Design Specification</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1f21; --muted: #5f6368;
+    --line: #e2e2de; --accent: #2f6f5e; --accent-soft: #e6f0ec; --warn: #9a5b00; --warn-soft: #fbf1e1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141615; --panel: #1c1f1e; --ink: #e8eae9; --muted: #9aa19e;
+            --line: #2c302e; --accent: #6fc2a8; --accent-soft: #1f2d28; --warn: #e0a54a; --warn-soft: #2e2618; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 19px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h2 .n { color: var(--accent); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 8px 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace;
+         background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+        padding: 14px 16px; overflow-x: auto; font: 13px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; }
+  pre code { background: none; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; background: var(--panel);
+          border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--accent-soft); font-weight: 600; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  .note { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 10px 14px;
+          border-radius: 0 6px 6px 0; margin: 12px 0; font-size: 14px; }
+  .toc { columns: 2; font-size: 14px; background: var(--panel); border: 1px solid var(--line);
+         border-radius: 8px; padding: 14px 18px 14px 36px; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px;
+         background: var(--accent-soft); color: var(--accent); }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .diagram .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .diagram .box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .diagram .t { fill: var(--ink); font-size: 13px; font-weight: 600; }
+  .diagram .s { fill: var(--muted); font-size: 11px; }
+  .diagram .ln { stroke: var(--muted); stroke-width: 1.3; fill: none; }
+  .diagram .dash { stroke-dasharray: 4 3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Home Services Hub</h1>
+  <div class="meta">Functional Design Specification · v0.2 (Draft) · 2026-11-27 · v0.2: per-service folders, homeHub built</div>
+</header>
+
+<ol class="toc">
+  <li><a href="#purpose">Purpose &amp; Scope</a></li>
+  <li><a href="#principles">Design Principles</a></li>
+  <li><a href="#arch">System Architecture</a></li>
+  <li><a href="#contract">Module Contract</a></li>
+  <li><a href="#identity">Identity &amp; PIN Model</a></li>
+  <li><a href="#ui">UI &amp; Device Targets</a></li>
+  <li><a href="#data">Data, Config &amp; Backup</a></li>
+  <li><a href="#modules">Modules</a></li>
+  <li><a href="#env">Environments &amp; Deployment</a></li>
+  <li><a href="#repo">Repository Layout</a></li>
+  <li><a href="#roadmap">Roadmap</a></li>
+  <li><a href="#open">Open Items &amp; Risks</a></li>
+</ol>
+
+<!-- 1 -->
+<h2 id="purpose"><span class="n">1</span>Purpose &amp; Scope</h2>
+<p>A single, self-hosted household web hub. A landing dashboard links to independent <strong>modules</strong>
+(Network, Inventory, Calendar, Notes, and future additions). Each module runs in its own Docker container
+and can be started or stopped without affecting the others.</p>
+<ul>
+  <li><strong>Users:</strong> 2 household members. Shared household view.</li>
+  <li><strong>Reach:</strong> Home Wi-Fi/LAN only. No external exposure and no login.</li>
+  <li><strong>Internet:</strong> Only where a module needs it for its own job (e.g. calendar sync). Each module handles that itself.</li>
+  <li><strong>Primary controller:</strong> Android tablet. Desktop browsers are secondary. Phones come last (optional in v1).</li>
+  <li><strong>Stack:</strong> Python 3.13 / Flask 3, Jinja templates, vanilla JS, CSS, SQLite, Docker Compose, Caddy.</li>
+</ul>
+
+<!-- 2 -->
+<h2 id="principles"><span class="n">2</span>Design Principles</h2>
+<ul>
+  <li><strong>Modular:</strong> a module owns its code, container, database and config. Removing it breaks nothing else.</li>
+  <li><strong>Plug-in by contract:</strong> the hub knows nothing module-specific. It talks to modules only through the standard endpoints in §4.</li>
+  <li><strong>One look:</strong> every module uses the shared UI kit served by the hub, so the UI stays consistent across modules.</li>
+  <li><strong>Touch first:</strong> layouts are designed for the tablet in landscape, then adapted to desktop.</li>
+  <li><strong>No build step:</strong> server-rendered Jinja with small vanilla JS. No bundlers and no SPA frameworks.</li>
+  <li><strong>Portable:</strong> identical Compose files on Windows (dev) and Ubuntu Server (prod).</li>
+</ul>
+
+<!-- 3 -->
+<h2 id="arch"><span class="n">3</span>System Architecture</h2>
+<div class="diagram">
+<svg viewBox="0 0 900 330" width="100%" role="img" aria-label="Architecture: devices to Caddy proxy to hub and module containers, each with its own SQLite volume">
+  <!-- clients -->
+  <rect class="box" x="20" y="40" width="150" height="44" rx="8"/><text class="t" x="95" y="60" text-anchor="middle">Android tablet</text><text class="s" x="95" y="75" text-anchor="middle">Chrome fullscreen</text>
+  <rect class="box" x="20" y="100" width="150" height="44" rx="8"/><text class="t" x="95" y="120" text-anchor="middle">Desktop / laptop</text><text class="s" x="95" y="135" text-anchor="middle">browser</text>
+  <rect class="box" x="20" y="160" width="150" height="44" rx="8"/><text class="t" x="95" y="180" text-anchor="middle">Phones</text><text class="s" x="95" y="195" text-anchor="middle">later</text>
+  <!-- proxy -->
+  <rect class="box-a" x="230" y="90" width="150" height="64" rx="8"/><text class="t" x="305" y="116" text-anchor="middle">Caddy</text><text class="s" x="305" y="132" text-anchor="middle">reverse proxy · :80</text><text class="s" x="305" y="146" text-anchor="middle">only exposed port</text>
+  <path class="ln" d="M170 62 H200 V122 H230 M170 122 H230 M170 182 H200 V122"/>
+  <!-- docker network frame -->
+  <rect x="420" y="16" width="460" height="300" rx="10" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text class="s" x="434" y="34">Docker network: hsh_net (internal)</text>
+  <!-- hub -->
+  <rect class="box-a" x="440" y="48" width="200" height="56" rx="8"/><text class="t" x="540" y="70" text-anchor="middle">hub  ·  /</text><text class="s" x="540" y="86" text-anchor="middle">dashboard · registry · UI kit · PINs</text>
+  <!-- modules -->
+  <rect class="box" x="440" y="124" width="200" height="40" rx="8"/><text class="t" x="540" y="149" text-anchor="middle">network  ·  /network</text>
+  <rect class="box" x="440" y="174" width="200" height="40" rx="8"/><text class="t" x="540" y="199" text-anchor="middle">inventory  ·  /inventory</text>
+  <rect class="box" x="440" y="224" width="200" height="40" rx="8"/><text class="t" x="540" y="249" text-anchor="middle">calendar  ·  /calendar</text>
+  <rect class="box" x="440" y="274" width="200" height="34" rx="8"/><text class="t" x="540" y="296" text-anchor="middle">notes  ·  /notes</text>
+  <path class="ln" d="M380 122 H410 V76 H440 M410 122 V144 H440 M410 144 V194 H440 M410 194 V244 H440 M410 244 V291 H440"/>
+  <!-- volumes -->
+  <g>
+    <rect class="box" x="690" y="58" width="170" height="36" rx="6"/><text class="s" x="775" y="80" text-anchor="middle">data/hub/hub.db</text>
+    <rect class="box" x="690" y="126" width="170" height="36" rx="6"/><text class="s" x="775" y="148" text-anchor="middle">data/network/network.db</text>
+    <rect class="box" x="690" y="176" width="170" height="36" rx="6"/><text class="s" x="775" y="198" text-anchor="middle">data/inventory/inventory.db</text>
+    <rect class="box" x="690" y="226" width="170" height="36" rx="6"/><text class="s" x="775" y="248" text-anchor="middle">data/calendar/calendar.db</text>
+    <rect class="box" x="690" y="274" width="170" height="34" rx="6"/><text class="s" x="775" y="295" text-anchor="middle">data/notes/notes.db</text>
+    <path class="ln" d="M640 76 H690 M640 144 H690 M640 194 H690 M640 244 H690 M640 291 H690"/>
+  </g>
+  <!-- hub polls modules -->
+  <path class="ln dash" d="M640 92 Q668 118 640 140"/>
+  <text class="s" x="230" y="190">Hub polls each module's</text>
+  <text class="s" x="230" y="204">/api/manifest, /api/health</text>
+  <text class="s" x="230" y="218">and /api/widget internally.</text>
+</svg>
+</div>
+
+<h3>Components</h3>
+<table>
+  <tr><th style="width:22%">Component</th><th>Responsibility</th></tr>
+  <tr><td><strong>Caddy</strong></td><td>Single entry point on port 80. Routes paths to containers using <code>handle_path</code>, which strips the prefix and sets <code>X-Forwarded-Prefix</code>. Each module has a route file in <code>homeHub/proxy/routes/&lt;id&gt;.caddy</code>, and the Caddyfile pulls them in with <code>import routes/*.caddy</code>. Requests to <code>/api/internal/*</code> are blocked so they can't be reached from the LAN.</td></tr>
+  <tr><td><strong>Hub</strong></td><td>Landing dashboard, module registry, shared UI kit (<code>/kit/</code>), household PIN service, and the admin page (module status, users/PINs).</td></tr>
+  <tr><td><strong>Modules</strong></td><td>Independent Flask apps (gunicorn) that implement the Module Contract. They use <code>werkzeug ProxyFix(x_prefix=1)</code> so <code>url_for</code> works behind their path prefix.</td></tr>
+</table>
+
+<h3>Module lifecycle</h3>
+<ul>
+  <li>Each service is a top-level folder with its own <code>compose.yaml</code>. <code>homeHub/</code> creates the shared Docker network <code>hsh_net</code>, and every module joins it as an <em>external</em> network.</li>
+  <li>Start or stop one module from its folder: <code>docker compose up -d</code> / <code>docker compose stop</code>. The hub stack must be running first.</li>
+  <li><code>homeHub/hub/config/modules.yaml</code> lists known modules and their internal URLs. A tile appears only when the module's health check passes. A stopped module drops off the dashboard, and the admin page shows it as <em>offline</em>.</li>
+  <li><strong>Adding a module:</strong> copy <code>moduleTemplate/</code>, edit its manifest, add an entry to <code>modules.yaml</code> and a route file, reload Caddy, then run <code>docker compose up -d --build</code> in the new folder.</li>
+</ul>
+
+<!-- 4 -->
+<h2 id="contract"><span class="n">4</span>Module Contract</h2>
+<p>Every module must expose these endpoints on its internal port (5000):</p>
+<table>
+  <tr><th style="width:24%">Endpoint</th><th>Returns</th></tr>
+  <tr><td><code>GET /api/manifest</code></td><td><code>{ id, name, icon, color, version, description, has_widget }</code></td></tr>
+  <tr><td><code>GET /api/health</code></td><td><code>{ status: "ok" | "degraded" | "down", detail }</code>. Also used by Docker's <code>healthcheck</code>.</td></tr>
+  <tr><td><code>GET /api/widget</code></td><td>Dashboard widget data as JSON, using one of the standard widget types below. The hub renders it, so all widgets look consistent.</td></tr>
+  <tr><td><code>GET /api/alerts</code></td><td><code>[{ level: "info"|"warn"|"crit", text, link }]</code>. Shown as badges and banners on the dashboard (v1 alerting).</td></tr>
+  <tr><td><code>GET /</code></td><td>The module's full UI. Pages extend the shared kit layout, which provides the header, back-to-hub control and PIN modal.</td></tr>
+</table>
+<h3>Standard widget types</h3>
+<ul>
+  <li><code>stat</code>: one or more big numbers with labels (e.g. "14 devices online").</li>
+  <li><code>list</code>: up to N short rows with optional status dots (e.g. today's events, low-stock items).</li>
+  <li><code>status</code>: green/amber/red indicators (e.g. internet up, Deco nodes).</li>
+</ul>
+<p>Hub polling: widgets every 30 s, health every 15 s, with a 2 s timeout per call. A failing module never blocks the dashboard.</p>
+
+<!-- 5 -->
+<h2 id="identity"><span class="n">5</span>Identity &amp; PIN Model</h2>
+<ul>
+  <li><strong>No login.</strong> Anyone on the LAN can view and do everyday actions (add a note, adjust stock).</li>
+  <li><strong>Per-user PINs</strong> (one per household member, 4–6 digits) are stored hashed in the hub. Entering a PIN does two jobs: it <em>authorises</em> a protected action and <em>attributes</em> it to that person.</li>
+  <li><strong>Protected actions</strong> are declared by each module. Examples: blocking a network device, deleting data, changing integrations, and the admin page.</li>
+  <li><strong>Flow:</strong> the module UI opens the shared PIN modal → the browser posts the PIN to the module → the module calls the hub internally at <code>POST http://hub:5000/api/pin/verify</code> → the hub returns <code>{ user }</code> or 401 → the module performs and logs the action with <code>user</code>.</li>
+  <li><strong>Optional "who's here" toggle:</strong> the tablet header can remember the last verified user for a short window (e.g. 5 min) to avoid repeated PIN entry.</li>
+  <li><strong>Attribution</strong> for non-protected actions is up to each module. The default is "Household".</li>
+  <li>Hub keeps a simple audit log of protected actions: who, what, module, and time.</li>
+</ul>
+<div class="note">A PIN is a guard against accidents and guests, not real security. It is acceptable because the system is LAN-only. If remote access is ever added, real authentication must be added first (see §12).</div>
+
+<!-- 6 -->
+<h2 id="ui"><span class="n">6</span>UI &amp; Device Targets</h2>
+<table>
+  <tr><th style="width:22%">Device</th><th style="width:14%">Priority</th><th>Notes</th></tr>
+  <tr><td>Android tablet</td><td><span class="tag">Primary</span></td><td>Chrome in fullscreen with a home-screen shortcut. Landscape target is about 1280×800 CSS px. A wall-mounted kiosk mode comes later.</td></tr>
+  <tr><td>Desktop / laptop</td><td><span class="tag">Secondary</span></td><td>Same layouts, wider grid. Used for heavier data entry and admin.</td></tr>
+  <tr><td>Phones</td><td><span class="tag">Later</span></td><td>Responsive CSS where it comes cheaply. No dedicated phone layouts in v1.</td></tr>
+</table>
+<h3>Shared UI kit (served by hub at <code>/kit/</code>)</h3>
+<ul>
+  <li><code>hsh.css</code>: design tokens (colour, spacing, type), light/dark themes, grid, cards, buttons, forms, lists, badges.</li>
+  <li><code>hsh.js</code>: PIN modal, toasts, confirm dialogs, auto-refresh helper, fetch wrapper.</li>
+  <li><code>base.html</code> pattern: a fixed header with a large <em>Home</em> button, the module title, and clock/status.</li>
+</ul>
+<h3>Touch rules</h3>
+<ul>
+  <li>Tap targets are at least 48×48 px, with at least 8 px spacing. Body text is at least 16 px.</li>
+  <li>Nothing depends on hover. Every action is reachable by tap. No double-tap or long-press as the only path.</li>
+  <li>Use native inputs (<code>type="number"</code>, <code>date</code>) for on-screen keyboards, and steppers (+/−) for quantities.</li>
+  <li>Destructive actions ask for confirmation. Protected ones also ask for a PIN.</li>
+  <li>The dashboard fits one landscape screen without scrolling at the target size.</li>
+</ul>
+
+<!-- 7 -->
+<h2 id="data"><span class="n">7</span>Data, Config &amp; Backup</h2>
+<ul>
+  <li><strong>Storage:</strong> one SQLite file per module in that service's bind-mounted <code>data/</code> folder (e.g. <code>homeHub/data/hub.db</code>), with WAL mode on. Schema changes use plain numbered SQL migration files run at startup.</li>
+  <li><strong>Config:</strong> each module has its own <code>.env</code> (git-ignored) plus a committed <code>.env.example</code>. API keys and app passwords live only in <code>.env</code>.</li>
+  <li><strong>Common env:</strong> <code>TZ</code>, <code>HUB_URL=http://hub:5000</code>, <code>LOG_LEVEL</code>.</li>
+  <li><strong>Backup (v1):</strong> a nightly script runs SQLite <code>.backup</code> on each <code>data/*/*.db</code> into dated archives, keeps 14 days, and copies them to an external target (see Open Items).</li>
+  <li><strong>Logs:</strong> stdout/stderr through Docker logging, rotated with Compose <code>logging</code> options.</li>
+</ul>
+
+<!-- 8 -->
+<h2 id="modules"><span class="n">8</span>Modules</h2>
+<p>These are high-level summaries only. Each module will get its own detailed design section before it is built.</p>
+
+<h3>8.1 Network Monitor <span class="tag">Built</span></h3>
+<p>Full design: <code>networkMonitor/ARCHITECTURE.md</code>. Goal: replace day-to-day use of the Deco app.</p>
+<ul>
+  <li><strong>Sources (hybrid):</strong> the Deco X55 local API via <code>tplinkrouterc6u</code>, polled every 30 s with one long-lived session, plus our own ARP scan (ping sweep in dev) every 60 s and internet pings every 30 s.</li>
+  <li><strong>v1:</strong>
+    <ul>
+      <li>device list with names, owners and new-device alerts</li>
+      <li>online history</li>
+      <li>internet uptime, latency and outages</li>
+      <li>on-demand speed tests with history</li>
+      <li>mesh node health</li>
+      <li>guest Wi-Fi must stay <em>off</em> (critical alert if on)</li>
+    </ul>
+  </li>
+  <li><strong>Containers:</strong> <code>network</code> (web) and <code>network-collector</code> (the only process that talks to the Deco; host networking in prod). They share SQLite, and web actions go through a command queue.</li>
+  <li><strong>Not possible / not wanted:</strong> device blocking (no Deco API for it), guest Wi-Fi toggle.</li>
+  <li><strong>Protected actions:</strong> reboot the whole mesh, forget a device.</li>
+  <li><strong>Retention:</strong> 90 days of detail, then daily summaries.</li>
+  <li><strong>Widget:</strong> <code>status</code> showing Internet, Mesh, Devices online and Guest Wi-Fi.</li>
+</ul>
+<div class="note"><strong>Dev limitation:</strong> on Windows Docker Desktop, containers run inside a VM and cannot see the home LAN at layer 2. That means no ARP/MAC discovery there, so dev uses ping/TCP checks and mocked data. Full discovery needs <code>network_mode: host</code> plus <code>NET_RAW</code> on the Ubuntu server.</div>
+
+<h3>8.2 Home Inventory</h3>
+<ul>
+  <li>Location hierarchy (Room → Area → Spot, e.g. Kitchen → Pantry → Shelf 2).</li>
+  <li>Items with quantity, unit, category, and an optional minimum quantity and expiration date.</li>
+  <li>Items at or below minimum go onto the <strong>shopping list</strong>. Expiring items raise alerts.</li>
+  <li>Widget: <code>list</code> of low-stock and expiring-soon items.</li>
+</ul>
+
+<h3>8.3 Calendar</h3>
+<ul>
+  <li>Sync sources: <strong>Google Calendar</strong> (OAuth), <strong>iCloud</strong> (CalDAV with an app-specific password), and <strong>Outlook/Microsoft 365</strong> (Microsoft Graph).</li>
+  <li>Local custom household events.</li>
+  <li>v1 sync is pull-only. External events are read-only and local events are editable. Two-way sync is an open item.</li>
+  <li>Views: agenda, week, month, tuned for touch. Widget: <code>list</code> of today and upcoming events.</li>
+</ul>
+
+<h3>8.4 Notes</h3>
+<ul>
+  <li>Shared household notes in Markdown, with simple checklists and pinning.</li>
+  <li>Edits are attributed per note (optional user selection or PIN).</li>
+  <li>Widget: <code>list</code> of pinned notes.</li>
+</ul>
+
+<h3>8.5 Future modules</h3>
+<p>Ideas only, none committed: meal planning, chores, maintenance and warranty tracker, energy and utilities, cameras. Each future module must implement §4.</p>
+
+<!-- 9 -->
+<h2 id="env"><span class="n">9</span>Environments &amp; Deployment</h2>
+<table>
+  <tr><th style="width:18%"></th><th>Development (now)</th><th>Production (~1 month)</th></tr>
+  <tr><td>Host</td><td>Windows 11 PC</td><td>Mini PC, Ubuntu Server LTS</td></tr>
+  <tr><td>Runtime</td><td>Docker Desktop (WSL2 backend, automatic). Commands run from CMD or PowerShell.</td><td>Docker Engine + Compose plugin</td></tr>
+  <tr><td>URL</td><td><code>http://localhost</code></td><td><code>http://&lt;server-ip&gt;</code> with a DHCP reservation on the Deco. Optional LAN hostname.</td></tr>
+  <tr><td>Network module</td><td>Ping/TCP checks and mock data</td><td>Host networking, full discovery</td></tr>
+  <tr><td>Start on boot</td><td>Manual</td><td>Docker service enabled, <code>restart: unless-stopped</code></td></tr>
+</table>
+<p><strong>Migration:</strong> clone the repo on the server, copy the <code>.env</code> files and <code>data/</code>, then run <code>docker compose up -d</code>. No code changes needed.</p>
+<p><strong>Version control:</strong> private GitHub repo. <em>The owner runs all git commands personally.</em> Tooling and assistants only edit files.</p>
+
+<!-- 10 -->
+<h2 id="repo"><span class="n">10</span>Repository Layout</h2>
+<p>One top-level folder per service. Each folder is self-contained: its own <code>compose.yaml</code>, <code>.env</code> and <code>data/</code>, plus the required docs <code>README.md</code>, <code>ARCHITECTURE.md</code> and <code>CHANGELOG.md</code>.</p>
+<pre><code>homeServicesHub/
+├─ homeHub/                  # BUILT: proxy + hub (start this first)
+│  ├─ compose.yaml           # creates the hsh_net network
+│  ├─ proxy/
+│  │  ├─ Caddyfile           # :80, imports routes/*.caddy, blocks /api/internal/*
+│  │  └─ routes/&lt;id&gt;.caddy   # one route file per module
+│  ├─ hub/
+│  │  ├─ app/                # Flask: dashboard, registry, PIN API, admin
+│  │  ├─ kit/                # shared UI kit: hsh.css, hsh.js, icons.svg
+│  │  ├─ config/modules.yaml # known modules + internal URLs
+│  │  └─ migrations/
+│  ├─ data/                  # hub.db, secret_key (git-ignored)
+│  └─ README.md              # run steps, module contract, kit API
+├─ moduleTemplate/           # BUILT: copy-to-start reference module (tap counter demo)
+├─ networkMonitor/           # BUILT: collector + web UI (see its ARCHITECTURE.md)
+├─ homeInventory/            # later
+├─ calendar/                 # later
+├─ notes/                    # later
+├─ scripts/                  # backup, new-module helper (later)
+└─ docs/
+   └─ FDS.html               # this document</code></pre>
+
+<!-- 11 -->
+<h2 id="roadmap"><span class="n">11</span>Roadmap</h2>
+<table>
+  <tr><th style="width:10%">#</th><th style="width:28%">Milestone</th><th>Done when</th></tr>
+  <tr><td>M0</td><td>Environment</td><td>Docker Desktop installed. Repo created by the owner. <code>.gitignore</code> and skeleton folders in place.</td></tr>
+  <tr><td>M1</td><td>Hub skeleton <span class="tag">Built</span></td><td>Caddy + hub running. Dashboard renders tiles and widgets from <code>modules.yaml</code>. UI kit, PIN service, admin page, and a <code>_template</code> module that appears on the dashboard.</td></tr>
+  <tr><td>M2</td><td>Network Monitor v1</td><td>Detailed design approved. Device list, status history, internet check, and widget working in dev. Deco API feasibility answered.</td></tr>
+  <tr><td>M3</td><td>Server migration</td><td>Stack running on the Ubuntu mini PC. Network module running in host mode with full discovery. Nightly backup active.</td></tr>
+  <tr><td>M4+</td><td>Notes → Inventory → Calendar</td><td>Built in that order (simplest first, most integration last). Each starts with its own design section.</td></tr>
+</table>
+
+<!-- 12 -->
+<h2 id="open"><span class="n">12</span>Open Items &amp; Risks</h2>
+<table>
+  <tr><th style="width:6%">#</th><th>Item</th><th style="width:16%">Status</th></tr>
+  <tr><td>1</td><td>Deco control. <strong>Verified by live probe (2026-11-28):</strong> client list, node health, Wi-Fi flags and whole-mesh reboot work; blocking is not available. The TP-Link ID password works, and a poll takes about 10.6 s. The Deco runs in <strong>Access Point mode</strong> behind the ISP router (<code>192.168.1.1</code>), so the main Deco (<code>192.168.1.2</code>) needs a router DHCP reservation. Still open: steady-state poll timing.</td><td>Mostly resolved</td></tr>
+  <tr><td>10</td><td>"Who's home" presence based on family phones on Wi-Fi (Network Monitor data).</td><td>Later</td></tr>
+  <tr><td>2</td><td>Backup destination: USB drive, NAS, or cloud copy.</td><td>Decide by M3</td></tr>
+  <tr><td>3</td><td>Calendar two-way sync (write local events back to Google, iCloud, Outlook).</td><td>Deferred</td></tr>
+  <tr><td>4</td><td>HTTPS on LAN. Needed later for tablet camera features such as barcode scanning. Caddy's internal CA would require installing a root cert on the tablet.</td><td>Deferred</td></tr>
+  <tr><td>5</td><td>Guest Wi-Fi isolation on the Deco, as an extra safeguard alongside PINs.</td><td>Recommended</td></tr>
+  <tr><td>6</td><td>Remote access. If ever wanted, use a VPN (e.g. Tailscale) <em>and</em> add real authentication first.</td><td>Out of scope</td></tr>
+  <tr><td>7</td><td>Tablet kiosk mode (wall mount, screen dimming, auto-launch).</td><td>Later</td></tr>
+  <tr><td>8</td><td>Phone-specific layouts.</td><td>Later</td></tr>
+  <tr><td>9</td><td>Push notifications (ntfy, Discord, or email) beyond dashboard alerts.</td><td>Later</td></tr>
+</table>
+
+</div>
+</body>
+</html>

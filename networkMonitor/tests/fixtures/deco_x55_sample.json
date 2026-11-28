@@ -1,0 +1,42 @@
+{
+  "_comment": "Synthetic sample shaped like a real Deco X55 (fw 1.2.10) raw capture in AP mode. Values are made up.",
+  "device_list": {
+    "device_list": [
+      {"mac": "AA-BB-CC-00-00-01", "nickname": "Living Room", "role": "master", "device_model": "X55",
+       "device_ip": "192.168.1.2", "software_ver": "1.2.10 Build 20241105 Rel. 40010", "hardware_ver": "1.30",
+       "group_status": "connected", "inet_status": "online", "inet_error_msg": "well",
+       "signal_level": {"band5": "0", "band2_4": "0"}, "previous": ""},
+      {"mac": "AA-BB-CC-00-00-02", "nickname": "Office", "role": "slave", "device_model": "X55",
+       "device_ip": "192.168.1.3", "software_ver": "1.2.10 Build 20241105 Rel. 40010", "hardware_ver": "1.30",
+       "group_status": "connected", "inet_status": "online", "connection_type": ["band2_4", "band5"],
+       "signal_level": {"band2_4": "3", "band5": "3"}, "previous": "AA-BB-CC-00-00-01", "port_count": 3},
+      {"mac": "AA-BB-CC-00-00-03", "nickname": "Garage", "role": "slave", "device_model": "X55",
+       "device_ip": "192.168.1.4", "software_ver": "1.2.10 Build 20241105 Rel. 40010", "hardware_ver": "1.30",
+       "group_status": "connected", "inet_status": "online", "connection_type": ["band2_4", "band5"],
+       "signal_level": {"band2_4": "3", "band5": "2"}, "previous": "AA-BB-CC-00-00-01", "port_count": 3}
+    ]
+  },
+  "client_list": {
+    "client_list": [
+      {"mac": "38-1F-8D-00-00-01", "name": "VHV5YSBTbWFydCBJbmMu", "ip": "192.168.1.170", "online": true,
+       "connection_type": "band2_4", "wire_type": "wireless", "interface": "main", "client_type": "other",
+       "down_speed": 0, "up_speed": 2, "client_mesh": true},
+      {"mac": "DA-11-22-33-44-55", "name": "aVBob25l", "ip": "192.168.1.167", "online": true,
+       "connection_type": "band5", "wire_type": "wireless", "interface": "main", "client_type": "phone",
+       "down_speed": 5848, "up_speed": 21456, "client_mesh": true},
+      {"mac": "A8-41-F4-00-00-02", "name": "REVTS1RPUC1URVNU", "ip": "192.168.1.151", "online": true,
+       "connection_type": "band5", "wire_type": "wireless", "interface": "main", "client_type": "pc",
+       "down_speed": 3, "up_speed": 1, "client_mesh": true},
+      {"mac": "00-11-22-00-00-09", "name": "b2ZmbGluZQ==", "ip": "192.168.1.200", "online": false,
+       "connection_type": "band5", "wire_type": "wireless", "interface": "main", "client_type": "other",
+       "down_speed": 0, "up_speed": 0, "client_mesh": true}
+    ]
+  },
+  "wlan": {
+    "band2_4": {"host": {"enable": true}, "guest": {"enable": false}, "backhaul": {}},
+    "band5_1": {"host": {"enable": true}, "guest": {"enable": false}, "backhaul": {}},
+    "iot": {"host": {"enable": false}},
+    "is_eg": false
+  },
+  "performance": {"cpu_usage": 0.09, "mem_usage": 0.23}
+}

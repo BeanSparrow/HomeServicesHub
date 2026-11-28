@@ -1,0 +1,31 @@
+{% macro alert_list(alerts) %}
+  {% if alerts %}
+  <div class="hsh-alerts">
+    {% for a in alerts %}
+    <a class="hsh-alert {{ 'hsh-alert--' ~ a.level if a.level != 'info' else '' }}"
+       href="{{ url_for('overview') }}{{ '' if a.link == './' else a.link }}">
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#{{ 'alert' if a.level != 'info' else 'check' }}"/></svg>
+      <span class="hsh-spacer">{{ a.text }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro meter(level, max=4) %}
+  {%- if level is none -%}<span class="hsh-muted">—</span>
+  {%- else -%}
+  <span class="hsh-meter {{ 'hsh-meter--crit' if level <= 1 else 'hsh-meter--warn' if level == 2 else '' }}"
+        title="{{ level }} of {{ max }} bars" aria-label="{{ level }} of {{ max }} bars">
+    {%- for i in range(1, max + 1) %}<span class="{{ 'on' if i <= level else '' }}"></span>{% endfor -%}
+  </span>
+  {%- endif -%}
+{% endmacro %}
+
+{% macro dot(state) %}<span class="hsh-dot {{ 'hsh-dot--' ~ state if state and state != 'off' else '' }}"></span>{% endmacro %}
+
+{% macro guest_badge(w) %}
+  {% if w.guest == 'off' %}<span class="hsh-badge hsh-badge--ok">Off ✓</span>
+  {% elif w.guest == 'on' %}<span class="hsh-badge hsh-badge--crit">ON</span>
+  {% else %}<span class="hsh-badge hsh-badge--warn">Unverified</span>{% endif %}
+{% endmacro %}

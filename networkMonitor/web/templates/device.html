@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import dot with context %}
+{% block title %}{{ d.display }} · Network{% endblock %}
+
+{% block content %}
+<div class="hsh-stack">
+  <div class="hsh-row">
+    <a class="hsh-btn hsh-btn--ghost" href="{{ url_for('devices') }}">
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#arrow-left"/></svg>All devices
+    </a>
+  </div>
+
+  <div class="nm-detail">
+    <section id="live" class="hsh-card">
+      <div class="hsh-row nm-card-head">
+        {{ dot('ok' if d.online else 'off') }}
+        <h2>{{ d.display }}</h2>
+        {% if not d.known %}<span class="hsh-badge hsh-badge--warn">New</span>{% endif %}
+        <span class="hsh-spacer"></span>
+        <span class="hsh-muted">{{ 'Online' if d.online else 'Offline · seen ' ~ (d.last_seen|ago) }}</span>
+      </div>
+      <dl class="hsh-kv">
+        <dt>IP address</dt><dd>{{ d.last_ip or '—' }}</dd>
+        <dt>MAC</dt><dd><code>{{ d.mac }}</code>{% if d.private_mac %} <span class="hsh-badge">Private</span>{% endif %}</dd>
+        <dt>Vendor</dt><dd>{{ d.vendor or ('Hidden (private MAC)' if d.private_mac else 'Unknown') }}</dd>
+        <dt>Reported name</dt><dd>{{ d.hostname or '—' }}</dd>
+        <dt>Connection</dt><dd>{{ d.band|band }}{% if d.network and d.network != 'main' %} · {{ d.network }} network{% endif %}</dd>
+        {% if d.online %}<dt>Current rate</dt><dd>↓ {{ d.down_rate or 0 }} · ↑ {{ d.up_rate or 0 }} <span class="hsh-muted hsh-small">(Deco units)</span></dd>{% endif %}
+        <dt>First seen</dt><dd>{{ d.first_seen|when }}</dd>
+        <dt>Last seen</dt><dd>{{ d.last_seen|when }}</dd>
+      </dl>
+      <h3 class="nm-subtitle">Traffic · last 24 h</h3>
+      <div class="hsh-chart" data-chart='{{ usage_chart }}'></div>
+    </section>
+
+    <section class="hsh-card">
+      <h2>Details</h2>
+      <form class="nm-form" method="post" action="{{ url_for('device_save', mac=d.mac) }}" autocomplete="off">
+        <div class="hsh-field">
+          <label for="name">Name</label>
+          <input class="hsh-input" id="name" name="name" maxlength="60" value="{{ d.name or '' }}" placeholder="{{ d.display }}">
+        </div>
+        <div class="nm-form__row">
+          <div class="hsh-field">
+            <label for="type">Type</label>
+            <select class="hsh-select" id="type" name="type">
+              {% for t in types %}<option value="{{ t }}" {{ 'selected' if t == d.type }}>{{ t|capitalize }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="hsh-field">
+            <label for="owner">Owner</label>
+            <select class="hsh-select" id="owner" name="owner">
+              <option value="">Household</option>
+              {% for m in members %}<option {{ 'selected' if m == d.owner }}>{{ m }}</option>{% endfor %}
+              {% if d.owner and d.owner not in members %}<option selected>{{ d.owner }}</option>{% endif %}
+            </select>
+          </div>
+        </div>
+        <div class="hsh-field">
+          <label for="notes">Notes</label>
+          <textarea class="hsh-input nm-notes" id="notes" name="notes" maxlength="500" rows="3">{{ d.notes or '' }}</textarea>
+        </div>
+        {# Saving the form means someone reviewed the device, so "known" defaults to on. #}
+        <label class="nm-check"><input type="checkbox" name="known" value="1" checked> Known device <span class="hsh-muted hsh-small">(untick to keep it flagged as new)</span></label>
+        <button class="hsh-btn hsh-btn--primary hsh-btn--lg" type="submit">Save</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="hsh-card">
+    <h2>History</h2>
+    <ul class="hsh-list nm-timeline">
+      {% for e in d.events %}
+      <li>
+        <span class="hsh-dot {{ 'hsh-dot--ok' if e.event in ('online', 'new') else 'hsh-dot--warn' if e.event == 'ip_change' else '' }}"></span>
+        <span class="hsh-list__text">{{ {'new': 'First seen', 'online': 'Came online', 'offline': 'Went offline', 'ip_change': 'IP changed'}.get(e.event, e.event) }}{% if e.detail and e.event == 'ip_change' %} · {{ e.detail }}{% endif %}</span>
+        <span class="hsh-list__meta">{{ e.ts|when }}</span>
+      </li>
+      {% else %}<li class="hsh-muted">No events yet.</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section class="hsh-card nm-danger">
+    <div>
+      <h3>Forget this device</h3>
+      <p class="hsh-muted">Deletes its name, notes and history. If it's still on the network it will reappear as new.</p>
+    </div>
+    <button id="forget" class="hsh-btn hsh-btn--danger" type="button" data-url="{{ url_for('forget_device', mac=d.mac) }}">
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#trash"/></svg>Forget
+    </button>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  HSH.liveRegion("#live", 30000, (el) => HSH.chart.render(el));
+  document.getElementById("forget").addEventListener("click", async (e) => {
+    const url = e.currentTarget.dataset.url;
+    if (!await HSH.confirm({ title: `Forget ${ {{ d.display|tojson }} }?`, text: "Its name, notes and history are deleted.", okText: "Continue", danger: true })) return;
+    const r = await HSH.protectedAction({ title: "Forget device", text: "Enter your PIN to confirm.", url });
+    if (r) { HSH.toast("Device forgotten"); setTimeout(() => (location.href = r.redirect), 600); }
+  });
+});
+</script>
+{% endblock %}

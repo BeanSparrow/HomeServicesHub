@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ module.name }}{% endblock %}</title>
+  <link rel="icon" href="{{ kit }}/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ kit }}/hsh.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='network.css') }}">
+  <script src="{{ kit }}/hsh.js" defer></script>
+  <script src="{{ kit }}/hsh-chart.js" defer></script>
+</head>
+<body data-base="{{ url_for('overview') }}">
+  <header class="hsh-header">
+    <a class="hsh-btn hsh-btn--ghost hsh-btn--icon" href="/" aria-label="Back to home">
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#arrow-left"/></svg>
+    </a>
+    <div class="hsh-header__title">
+      <svg class="hsh-icon" style="color: {{ module.color }}"><use href="{{ kit }}/icons.svg#{{ module.icon }}"/></svg>
+      <span>{{ module.name }}</span>
+    </div>
+    <div class="hsh-header__right">
+      <span class="hsh-clock" data-hsh-clock="time"></span>
+    </div>
+  </header>
+
+  <main class="hsh-main">
+    <nav class="hsh-tabs" aria-label="Network sections">
+      <a class="hsh-tab" href="{{ url_for('overview') }}" {% if active == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+      <a class="hsh-tab" href="{{ url_for('devices') }}" {% if active == 'devices' %}aria-current="page"{% endif %}>
+        Devices{% if new_count %} <span class="hsh-badge hsh-badge--warn">{{ new_count }} new</span>{% endif %}
+      </a>
+      <a class="hsh-tab" href="{{ url_for('internet') }}" {% if active == 'internet' %}aria-current="page"{% endif %}>Internet</a>
+      <a class="hsh-tab" href="{{ url_for('system') }}" {% if active == 'system' %}aria-current="page"{% endif %}>System</a>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="hsh-alerts">{% for cat, msg in messages %}
+        <div class="hsh-alert {{ 'hsh-alert--crit' if cat == 'crit' else '' }}" role="status">{{ msg }}</div>
+      {% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

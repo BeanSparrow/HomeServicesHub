@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import dot with context %}
+{% block title %}Network · Devices{% endblock %}
+
+{% block content %}
+<div class="hsh-stack">
+  <div class="nm-toolbar">
+    <div class="hsh-chips" role="group" aria-label="Filter devices">
+      {% for key, label in filters.items() %}
+      <button class="hsh-chip" type="button" data-filter="{{ key }}" aria-pressed="{{ 'true' if key == current else 'false' }}">
+        {{ label }} <span class="hsh-chip__count">{{ counts[key] }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <input id="search" class="hsh-input nm-search" type="search" placeholder="Search name, IP, MAC, vendor" autocomplete="off">
+  </div>
+
+  <div id="bulk-new" class="hsh-card nm-bulk" {% if current != 'new' or not counts.new %}hidden{% endif %}>
+    <span><strong>{{ counts.new }} device{{ 's' if counts.new != 1 }}</strong> {{ 'haven’t' if counts.new != 1 else 'hasn’t' }} been reviewed yet.
+      Name them one by one, or mark them all as known if you recognise everything.</span>
+    <button id="known-all" class="hsh-btn" type="button" data-url="{{ url_for('mark_all_known') }}">
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#check"/></svg>Mark all known
+    </button>
+  </div>
+
+  <div id="live" class="hsh-card nm-devices">
+    {% for d in devices %}
+    <a class="nm-device" href="{{ url_for('device', mac=d.mac) }}"
+       data-online="{{ d.online }}" data-new="{{ 0 if d.known else 1 }}" data-band="{{ d.band or '' }}"
+       data-private="{{ d.private_mac }}"
+       data-search="{{ [d.display, d.name, d.hostname, d.vendor, d.last_ip, d.mac, d.owner, d.type]|select|join(' ')|lower }}">
+      {{ dot('ok' if d.online else 'off') }}
+      <span class="nm-device__main">
+        <span class="nm-device__name">{{ d.display }}
+          {% if not d.known %}<span class="hsh-badge hsh-badge--warn">New</span>{% endif %}
+        </span>
+        <span class="nm-device__sub">
+          {{ (d.type or 'unknown')|capitalize }}{% if d.owner %} · {{ d.owner }}{% endif %}
+          {% if d.vendor and d.vendor not in d.display %} · {{ d.vendor }}{% endif %}
+          {% if d.private_mac %} · private MAC{% endif %}
+        </span>
+      </span>
+      <span class="nm-device__ip">{{ d.last_ip or '—' }}</span>
+      <span class="nm-device__band">{{ d.band|band if d.online else '' }}</span>
+      <span class="nm-device__seen">{{ 'Online' if d.online else d.last_seen|ago }}</span>
+    </a>
+    {% else %}
+    <p class="hsh-muted">No devices yet. They appear after the collector's first Deco poll.</p>
+    {% endfor %}
+    <p id="no-match" class="hsh-muted" hidden>No devices match.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const chips = [...document.querySelectorAll("[data-filter]")];
+  const search = document.getElementById("search");
+  const bulk = document.getElementById("bulk-new");
+  let filter = {{ current|tojson }};
+  const tests = {
+    all: () => true, online: (r) => r.dataset.online === "1", offline: (r) => r.dataset.online === "0",
+    new: (r) => r.dataset.new === "1", "2g": (r) => r.dataset.online === "1" && r.dataset.band === "2g",
+    "5g": (r) => r.dataset.online === "1" && r.dataset.band === "5g", private: (r) => r.dataset.private === "1",
+  };
+  const apply = () => {
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll(".nm-device").forEach((r) => {
+      const ok = tests[filter](r) && (!q || r.dataset.search.includes(q));
+      r.hidden = !ok; shown += ok;
+    });
+    document.getElementById("no-match").hidden = shown > 0 || !document.querySelector(".nm-device");
+    chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.filter === filter)));
+    bulk.hidden = !(filter === "new" && document.querySelector('.nm-device[data-new="1"]'));
+  };
+  chips.forEach((c) => c.addEventListener("click", () => {
+    filter = c.dataset.filter;
+    history.replaceState(null, "", filter === "all" ? location.pathname : `?filter=${filter}`);
+    apply();
+  }));
+  search.addEventListener("input", apply);
+  apply();
+  HSH.liveRegion("#live", 30000, apply);
+
+  document.getElementById("known-all").addEventListener("click", async (e) => {
+    const ok = await HSH.confirm({ title: "Mark all new devices as known?", text: "They stop counting as new. You can still rename them later.", okText: "Mark known" });
+    if (!ok) return;
+    const r = await HSH.api(e.currentTarget.dataset.url, { method: "POST", body: {} });
+    HSH.toast(`${r.updated} marked as known`);
+    setTimeout(() => location.reload(), 600);
+  });
+});
+</script>
+{% endblock %}

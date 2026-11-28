@@ -1,0 +1,17 @@
+# Modules the hub knows about.
+# A tile appears on the dashboard only while the module's /api/health responds.
+#
+#   id:      unique short id (matches the module manifest)
+#   url:     internal address on the hsh_net Docker network (service name + port)
+#   path:    public path routed by Caddy (must match proxy/routes/<id>.caddy)
+#   enabled: false hides the module without removing it
+modules:
+  - id: network
+    url: http://network:5000
+    path: /network/
+    enabled: true
+
+  - id: template
+    url: http://moduletemplate:5000
+    path: /template/
+    enabled: true

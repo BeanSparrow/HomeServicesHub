@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_macros.html" import alert_list, dot, guest_badge with context %}
+{% block title %}Network · System{% endblock %}
+
+{% macro flag(v) %}{% if v == 1 %}<span class="hsh-badge hsh-badge--ok">On</span>{% elif v == 0 %}<span class="hsh-badge">Off</span>{% else %}<span class="hsh-badge hsh-badge--warn">Unknown</span>{% endif %}{% endmacro %}
+
+{% block content %}
+<div id="live" class="hsh-stack">
+  {{ alert_list(alerts) }}
+
+  <div class="nm-two">
+    <section class="hsh-card">
+      <h2>Wi-Fi networks</h2>
+      <table class="hsh-table">
+        <thead><tr><th>Network</th><th>2.4 GHz</th><th>5 GHz</th></tr></thead>
+        <tbody>
+          <tr><td>Main</td><td>{{ flag(wifi.host_2g) }}</td><td>{{ flag(wifi.host_5g) }}</td></tr>
+          <tr><td>Guest <span class="hsh-muted hsh-small">(must be off)</span></td>
+              <td>{{ flag(wifi.guest_2g) }}</td><td>{{ flag(wifi.guest_5g) }}</td></tr>
+          <tr><td>IoT</td><td colspan="2">{{ flag(wifi.iot) }}</td></tr>
+        </tbody>
+      </table>
+      <p class="hsh-muted hsh-small" style="margin-top:10px">
+        Guest check: {{ guest_badge(wifi) }} · last verified {{ wifi.verified_at|ago }}{% if wifi.since %} · unchanged since {{ wifi.since|when }}{% endif %}
+      </p>
+    </section>
+
+    <section class="hsh-card">
+      <h2>Deco load · 24 h</h2>
+      <div class="hsh-chart" data-chart='{{ deco_chart }}'></div>
+      <p class="hsh-muted hsh-small">
+        Polling every {{ kv.get('deco.poll_seconds', '30') }} s{% if kv.get('deco.poll_seconds') == '60' %} (slowed automatically because the Deco was dropping requests){% endif %}.
+      </p>
+    </section>
+  </div>
+
+  <section class="hsh-card">
+    <h2>Collector</h2>
+    <p class="hsh-muted">
+      {% if collector.stale %}{{ dot('crit') }} Not running{% if collector.last_run %}. Last activity {{ collector.last_run|ago }}{% endif %}.
+      {% else %}{{ dot('ok') }} Running · started {{ kv.get('collector.started')|when }} · LAN scan: {{ kv.get('lan_scan.mode', '—') }}{% endif %}
+    </p>
+    <table class="hsh-table">
+      <thead><tr><th>Job</th><th>Last run</th><th>Last success</th><th>Time</th><th>Fails in a row</th><th>Last error</th></tr></thead>
+      <tbody>
+      {% for j in jobs %}
+        <tr>
+          <td>{{ dot('ok' if not j.consecutive_failures else 'crit' if j.consecutive_failures >= 4 else 'warn') }} {{ j.job }}</td>
+          <td>{{ j.last_run|ago }}</td>
+          <td>{{ j.last_ok|ago }}</td>
+          <td>{{ (j.duration_ms / 1000)|round(1) }} s</td>
+          <td>{{ j.consecutive_failures }} <span class="hsh-muted hsh-small">/ {{ j.failures }} of {{ j.runs }}</span></td>
+          <td class="hsh-muted hsh-small nm-error">{{ j.last_error or '' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="hsh-muted">The collector hasn't run yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="hsh-card">
+    <h2>Deco units</h2>
+    <table class="hsh-table">
+      <thead><tr><th>Unit</th><th>Model</th><th>Firmware</th><th>IP</th><th>Last seen</th></tr></thead>
+      <tbody>
+      {% for n in nodes %}
+        <tr><td>{{ dot('ok' if n.healthy else 'crit') }} {{ n.name }}</td><td>{{ n.model }} <span class="hsh-muted">hw {{ n.hw }}</span></td>
+            <td class="hsh-small">{{ n.fw }}</td><td>{{ n.ip }}</td><td>{{ n.last_seen|ago }}</td></tr>
+      {% else %}<tr><td colspan="5" class="hsh-muted">No Deco data yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if commands %}
+  <section class="hsh-card">
+    <h2>Recent actions</h2>
+    <table class="hsh-table">
+      <thead><tr><th>When</th><th>Action</th><th>By</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for c in commands %}
+        <tr><td>{{ c.ts|when }}</td><td>{{ {'speedtest': 'Speed test', 'reboot': 'Reboot mesh'}.get(c.type, c.type) }}</td>
+            <td>{{ c.requested_by or '—' }}</td>
+            <td><span class="hsh-badge {{ 'hsh-badge--ok' if c.status == 'done' else 'hsh-badge--crit' if c.status == 'failed' else 'hsh-badge--warn' }}">{{ c.status }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  <section class="hsh-card nm-danger">
+    <div>
+      <h3>Reboot the whole mesh</h3>
+      <p class="hsh-muted">Restarts all {{ nodes|length or '' }} Deco units at once. Wi-Fi drops for about 2–3 minutes. Requires a household PIN.</p>
+    </div>
+    <button id="reboot" class="hsh-btn hsh-btn--danger" type="button" data-url="{{ url_for('queue_reboot') }}" {% if pending_reboot %}disabled{% endif %}>
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#refresh"/></svg>{{ 'Reboot queued…' if pending_reboot else 'Reboot mesh' }}
+    </button>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const bind = () => {
+    const btn = document.getElementById("reboot");
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", async () => {
+      const ok = await HSH.confirm({ title: "Reboot every Deco?", text: "The whole house loses Wi-Fi for about 2–3 minutes, including this tablet.", okText: "Continue", danger: true });
+      if (!ok) return;
+      const r = await HSH.protectedAction({ title: "Reboot mesh", text: "Enter your PIN to reboot all Deco units.", url: btn.dataset.url });
+      if (r) { HSH.toast(`Reboot queued by ${r.user.name}`); btn.disabled = true; }
+    });
+  };
+  bind();
+  HSH.liveRegion("#live", 30000, (el) => { HSH.chart.render(el); bind(); });
+});
+</script>
+{% endblock %}

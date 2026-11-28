@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block header %}
+<header class="hsh-header hub-header">
+  <div class="hub-brand">
+    <span class="hub-brand__mark"><svg class="hsh-icon"><use href="/kit/icons.svg#home"/></svg></span>
+    <span class="hub-brand__name">{{ household }}</span>
+  </div>
+  <div class="hub-clock">
+    <span class="hub-clock__time" data-hsh-clock="time"></span>
+    <span class="hub-clock__date" data-hsh-clock="date"></span>
+  </div>
+  <div class="hsh-header__right">
+    <button id="refresh" class="hsh-btn hsh-btn--ghost hsh-btn--icon" type="button" aria-label="Refresh">
+      <svg class="hsh-icon"><use href="/kit/icons.svg#refresh"/></svg>
+    </button>
+    <a class="hsh-btn hsh-btn--ghost hsh-btn--icon" href="{{ url_for('admin.index') }}" aria-label="Admin">
+      <svg class="hsh-icon"><use href="/kit/icons.svg#settings"/></svg>
+    </a>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div id="alerts" class="hsh-alerts" hidden></div>
+<section id="tiles" class="hub-grid" aria-label="Modules"></section>
+<div id="empty" class="hsh-empty" hidden>
+  <svg class="hsh-icon"><use href="/kit/icons.svg#grid"/></svg>
+  <h2>No modules running</h2>
+  <p>Start a module with <code>docker compose up -d</code> in its folder and it will appear here.</p>
+</div>
+<script id="initial-data" type="application/json">{{ data|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+{% endblock %}

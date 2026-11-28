@@ -1,0 +1,43 @@
+# Home Services Hub — Hub stack (reverse proxy + landing page/registry).
+# Start:  docker compose up -d --build
+# This stack creates the shared "hsh_net" network that every module joins.
+name: hsh-hub
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${HSH_PORT:-80}:80"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./proxy/routes:/etc/caddy/routes:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - hub
+    networks:
+      - hsh_net
+
+  hub:
+    build: ./hub
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/data                 # hub.db + generated secret key
+      - ./hub/config:/app/config:ro  # modules.yaml (edit without rebuilding)
+    networks:
+      - hsh_net
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+networks:
+  hsh_net:
+    name: hsh_net
+
+volumes:
+  caddy_data:
+  caddy_config:
