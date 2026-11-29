@@ -285,7 +285,17 @@ and can be started or stopped without affecting the others.</p>
   <li><strong>Connect scripts</strong> for Windows, macOS and Linux pair the device, install Node.js for the <code>mcp-remote</code> bridge, and configure Claude Desktop and Claude Code.</li>
 </ul>
 
-<h3>8.6 Future modules</h3>
+<h3>8.6 System (containers &amp; logs) <span class="tag">Built</span></h3>
+<p>Full design: <code>modules/systemMonitor/ARCHITECTURE.md</code>. A runtime view of the hub's own Docker containers, grouped by stack (compose project), for when something misbehaves.</p>
+<ul>
+  <li><strong>Overview:</strong> every <code>hsh-*</code> container with state, Docker health check, uptime, automatic restarts, CPU, memory and a 1 h CPU sparkline.</li>
+  <li><strong>Container page:</strong> live log viewer (tail size, stdout/stderr, level and text filters, follow, download) and 24 h CPU and memory charts with recent health-check results.</li>
+  <li><strong>Restart</strong> with a household PIN, audited. No other control.</li>
+  <li><strong>Docker access</strong> goes through a socket proxy with an explicit allow-list (list, inspect, logs, stats, restart). The web app never holds the Docker socket, and the proxy is on a private network other modules can't reach.</li>
+  <li><strong>Alerts</strong> on the dashboard for unhealthy containers, restart loops, unexpected exits and Docker being unreachable. Read-only AI tools for status and logs.</li>
+</ul>
+
+<h3>8.7 Future modules</h3>
 <p>Ideas only, none committed: meal planning, chores, maintenance and warranty tracker, energy and utilities, cameras. Each future module must implement §4.</p>
 
 <!-- 9 -->
@@ -319,6 +329,7 @@ and can be started or stopped without affecting the others.</p>
 ├─ modules/
 │  ├─ networkMonitor/        # BUILT: collector + web UI (see its ARCHITECTURE.md)
 │  ├─ mcpGateway/            # BUILT: AI Access, MCP server for Claude clients
+│  ├─ systemMonitor/         # BUILT: System, container health, stats and live logs
 │  ├─ moduleTemplate/        # BUILT: copy-to-start reference module (tap counter demo)
 │  ├─ homeInventory/         # later
 │  ├─ calendar/              # later

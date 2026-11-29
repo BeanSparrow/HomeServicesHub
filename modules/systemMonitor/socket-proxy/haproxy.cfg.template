@@ -1,0 +1,44 @@
+# Docker API allow-list for the System module (mounted over the image's own template).
+#
+# The stock tecnativa/docker-socket-proxy switches can't allow container restart without
+# POST=1, which also opens /containers/create and /containers/<id>/exec. This file allows
+# exactly what the module uses and denies everything else.
+#
+# ${BIND_CONFIG} is filled in by the image's entrypoint; ${LOG_LEVEL} by HAProxy from env.
+
+global
+    log stdout format raw daemon "${LOG_LEVEL}"
+    pidfile /run/haproxy.pid
+    maxconn 200
+
+defaults
+    mode http
+    log global
+    option httplog
+    option dontlognull
+    option http-server-close
+    timeout http-request 10s
+    timeout connect 10s
+    timeout client 2m
+    timeout server 2m
+    errorfile 403 /usr/local/etc/haproxy/errors/403.http
+
+backend dockerbackend
+    server dockersocket /var/run/docker.sock
+
+frontend dockerfrontend
+    bind ${BIND_CONFIG}
+
+    acl api_prefix  path,url_dec -m reg -i ^(/v[0-9.]+)?/
+    acl ping        path,url_dec -m reg -i ^(/v[0-9.]+)?/(_ping|version)$
+    acl list        path,url_dec -m reg -i ^(/v[0-9.]+)?/containers/json$
+    acl read_one    path,url_dec -m reg -i ^(/v[0-9.]+)?/containers/[a-zA-Z0-9_.-]+/(json|logs|stats)$
+    acl restart     path,url_dec -m reg -i ^(/v[0-9.]+)?/containers/[a-zA-Z0-9_.-]+/restart$
+
+    http-request allow if METH_GET ping
+    http-request allow if METH_GET list
+    http-request allow if METH_GET read_one
+    http-request allow if METH_POST restart
+    http-request deny
+
+    default_backend dockerbackend

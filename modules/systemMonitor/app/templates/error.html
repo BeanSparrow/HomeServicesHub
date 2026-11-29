@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block back %}{{ url_for('overview') }}{% endblock %}
+{% block content %}
+<section class="hsh-card">
+  <h2>Can't show this</h2>
+  <p class="hsh-muted">{{ message }}</p>
+  <a class="hsh-btn" href="{{ url_for('overview') }}">All containers</a>
+</section>
+{% endblock %}

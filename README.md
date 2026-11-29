@@ -29,6 +29,7 @@ HomeServicesHub/
 | [root](ARCHITECTURE.md) (hub) | Reverse proxy (Caddy), dashboard, module registry, household PINs, shared UI kit | Running |
 | [`modules/networkMonitor/`](modules/networkMonitor/README.md) | Devices, internet health, speed tests, TP-Link Deco mesh status | Running |
 | [`modules/mcpGateway/`](modules/mcpGateway/README.md) | **AI Access:** MCP server so Claude Desktop and Claude Code on the LAN can use module tools, with per-device access and approvals | Running |
+| [`modules/systemMonitor/`](modules/systemMonitor/README.md) | **System:** container health, CPU/memory and live logs for every HSH stack, with PIN-protected restart | Running |
 | [`modules/moduleTemplate/`](modules/moduleTemplate/README.md) | Copy-to-start reference module (UI, contract, and one AI tool per tier) | Reference |
 
 The hub (this folder) and each module folder have their own `README.md` (how to run it), `ARCHITECTURE.md` (how it works) and `CHANGELOG.md`. The system design is in [`docs/FDS.html`](docs/FDS.html).
@@ -38,6 +39,7 @@ The hub (this folder) and each module folder have their own `README.md` (how to 
 ```
 Browser / tablet ──► Caddy :80 (hub) ──┬─ /network/*  ──► network:5000   (networkMonitor web)
 Claude (MCP)    ───►                   ├─ /mcp/*      ──► mcpgateway:5000 (AI Access; MCP at /mcp/rpc)
+                                       ├─ /system/*   ──► system:5000 ──► dockerproxy (Docker API allow-list)
                                        ├─ /template/* ──► moduletemplate:5000
                                        └─ /           ──► hub:5000 (dashboard, admin, /kit/)
 hub ──polls──► each module's /api/health, /api/manifest, /api/widget, /api/alerts
@@ -61,6 +63,7 @@ Then each module you want:
 cd modules\networkMonitor; copy .env.example .env   # then fill in DECO_HOST / DECO_PASSWORD
 docker compose up -d --build
 cd ..\mcpGateway; copy .env.example .env; docker compose up -d --build   # optional: AI access
+cd ..\systemMonitor; copy .env.example .env; docker compose up -d --build   # optional: container health and logs
 ```
 
 Open <http://localhost> (or `http://localhost:<HSH_PORT>` if you changed the port). On first visit, go to **Admin** (top-right icon) and create household members and their PINs.

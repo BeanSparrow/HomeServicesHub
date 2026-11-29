@@ -1,0 +1,14 @@
+{% macro state_badge(c) -%}
+  {%- set k = c.kind -%}
+  <span class="hsh-badge {{ 'hsh-badge--ok' if k == 'ok' else 'hsh-badge--warn' if k == 'warn' else 'hsh-badge--crit' if k == 'crit' else '' }}">
+    {%- if c.state == 'running' and c.health -%}
+      {{ 'Starting' if c.health == 'starting' else c.health|capitalize }}
+    {%- elif c.state == 'running' -%}Running
+    {%- elif c.state == 'exited' -%}Stopped{% if c.exit_code not in (0, 143, None) %} ({{ c.exit_code }}){% endif %}
+    {%- else -%}{{ c.state|capitalize }}{%- endif -%}
+  </span>
+{%- endmacro %}
+
+{% macro dot(kind) -%}
+  <span class="hsh-dot {{ 'hsh-dot--' ~ kind if kind in ('ok', 'warn', 'crit') else '' }}" aria-hidden="true"></span>
+{%- endmacro %}

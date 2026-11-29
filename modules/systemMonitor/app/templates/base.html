@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ module.name }}{% endblock %}</title>
+  <link rel="icon" href="{{ kit }}/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ kit }}/hsh.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='system.css') }}">
+  <script src="{{ kit }}/hsh.js" defer></script>
+  <script src="{{ kit }}/hsh-chart.js" defer></script>
+</head>
+<body>
+  <header class="hsh-header">
+    <a class="hsh-btn hsh-btn--ghost hsh-btn--icon" href="{% block back %}/{% endblock %}" aria-label="Back">
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#arrow-left"/></svg>
+    </a>
+    <div class="hsh-header__title">
+      <svg class="hsh-icon" style="color: {{ module.color }}"><use href="{{ kit }}/icons.svg#{{ module.icon }}"/></svg>
+      <span>{% block heading %}{{ module.name }}{% endblock %}</span>
+    </div>
+    <div class="hsh-header__right"><span class="hsh-clock" data-hsh-clock="time"></span></div>
+  </header>
+
+  <main class="hsh-main">
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

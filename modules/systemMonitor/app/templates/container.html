@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_badge, dot with context %}
+{% block title %}System · {{ c.service }}{% endblock %}
+{% block back %}{{ url_for('overview') }}{% endblock %}
+{% block heading %}{{ c.stack }} · {{ c.service }}{% endblock %}
+
+{% block content %}
+<div class="hsh-stack">
+  <section class="hsh-card sm-head">
+    <div class="sm-head__main">
+      <div class="hsh-row">
+        {{ dot(c.kind) }}
+        <h2 class="sm-head__name">{{ c.name }}</h2>
+        {{ state_badge(c) }}
+      </div>
+      <dl class="hsh-kv sm-head__kv">
+        <dt>Up</dt><dd>{{ c.started_at|since(now) if c.state == 'running' else '–' }}{% if c.started_at %} <span class="hsh-muted">(since {{ c.started_at[:16]|replace('T', ' ') }})</span>{% endif %}</dd>
+        <dt>Restarts</dt><dd>{{ c.restarts }} <span class="hsh-muted">automatic · policy {{ c.restart_policy or 'none' }}</span></dd>
+        <dt>CPU / memory</dt><dd>{{ c.cpu_pct|pct }} · {{ c.mem_bytes|bytes }}{% if c.mem_limit %} <span class="hsh-muted">of {{ c.mem_limit|bytes }}</span>{% endif %}</dd>
+        <dt>Health check</dt><dd>{{ c.health|capitalize if c.health else 'None defined' }}</dd>
+        <dt>Image</dt><dd class="sm-mono">{{ c.image }}</dd>
+        {% if c.state != 'running' %}<dt>Exit code</dt><dd>{{ c.exit_code }}{% if c.oom %} · out of memory{% endif %}</dd>{% endif %}
+      </dl>
+    </div>
+    <div class="sm-head__actions">
+      <button id="restart" class="hsh-btn" type="button" data-url="{{ url_for('api_restart', name=c.name) }}"
+              data-name="{{ c.stack }} · {{ c.service }}" data-self="{{ 1 if self_stack or c.project == 'hsh-hub' else 0 }}">
+        <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#refresh"/></svg>Restart
+      </button>
+    </div>
+  </section>
+
+  <nav class="hsh-tabs" aria-label="Container sections">
+    <a class="hsh-tab" href="?tab=logs" {% if tab == 'logs' %}aria-current="page"{% endif %}>Logs</a>
+    <a class="hsh-tab" href="?tab=stats" {% if tab == 'stats' %}aria-current="page"{% endif %}>Health &amp; stats</a>
+  </nav>
+
+  {% if tab == 'logs' %}
+  <section class="hsh-card sm-logs" data-logs data-url="{{ url_for('api_logs', name=c.name) }}">
+    <div class="sm-logs__bar">
+      <div class="hsh-chips" role="group" aria-label="Lines to load">
+        {% for t in tails %}
+        <button class="hsh-chip" type="button" data-tail="{{ t }}" aria-pressed="{{ 'true' if t == 500 else 'false' }}">{{ t }}</button>
+        {% endfor %}
+      </div>
+      <div class="hsh-chips" role="group" aria-label="Stream">
+        <button class="hsh-chip" type="button" data-stream="all" aria-pressed="true">All</button>
+        <button class="hsh-chip" type="button" data-stream="stdout" aria-pressed="false">stdout</button>
+        <button class="hsh-chip" type="button" data-stream="stderr" aria-pressed="false">stderr</button>
+      </div>
+      <div class="hsh-chips" role="group" aria-label="Level">
+        <button class="hsh-chip" type="button" data-level="all" aria-pressed="true">Any level</button>
+        <button class="hsh-chip" type="button" data-level="warn" aria-pressed="false">Warnings+</button>
+        <button class="hsh-chip" type="button" data-level="crit" aria-pressed="false">Errors</button>
+      </div>
+    </div>
+    <div class="sm-logs__bar">
+      <input class="hsh-input sm-logs__filter" type="search" placeholder="Filter lines" autocomplete="off" data-filter>
+      <button class="hsh-chip" type="button" data-follow aria-pressed="true">
+        <span class="sm-live" aria-hidden="true"></span>Follow
+      </button>
+      <button class="hsh-chip" type="button" data-wrap aria-pressed="true">Wrap</button>
+      <a class="hsh-btn hsh-btn--ghost" href="{{ url_for('api_logs_download', name=c.name) }}">Download</a>
+    </div>
+    <div class="sm-logs__status hsh-small hsh-muted" data-status>Loading…</div>
+    <div class="sm-logs__view" data-view tabindex="0" aria-label="Log lines" role="log"></div>
+    <button class="hsh-btn hsh-btn--primary sm-logs__jump" type="button" data-jump hidden>New lines ↓</button>
+  </section>
+
+  {% else %}
+  <section class="hsh-card">
+    <h2 class="sm-card-title">CPU, last 24 h</h2>
+    {% if has_samples %}<div class="hsh-chart" data-chart='{{ charts.cpu }}'></div>
+    {% else %}<p class="hsh-muted">Charts appear after a couple of samples (every 30 s).</p>{% endif %}
+  </section>
+  <section class="hsh-card">
+    <h2 class="sm-card-title">Memory, last 24 h</h2>
+    {% if has_samples %}<div class="hsh-chart" data-chart='{{ charts.mem }}'></div>
+    {% else %}<p class="hsh-muted">Charts appear after a couple of samples (every 30 s).</p>{% endif %}
+  </section>
+  <section class="hsh-card">
+    <h2 class="sm-card-title">Recent health checks</h2>
+    {% if not c.has_healthcheck %}
+    <p class="hsh-muted">This container has no Docker health check.</p>
+    {% elif not checks %}
+    <p class="hsh-muted">No results yet.</p>
+    {% else %}
+    <table class="hsh-table">
+      <thead><tr><th>When</th><th>Result</th><th>Output</th></tr></thead>
+      <tbody>
+        {% for h in checks %}
+        <tr>
+          <td class="sm-nowrap">{{ h.ts[11:19] }}</td>
+          <td>{% if h.exit_code == 0 %}<span class="hsh-badge hsh-badge--ok">Pass</span>{% else %}<span class="hsh-badge hsh-badge--crit">Fail ({{ h.exit_code }})</span>{% endif %}</td>
+          <td class="sm-mono">{{ h.output or '–' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='system.js') }}" defer></script>
+{% endblock %}

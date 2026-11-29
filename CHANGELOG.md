@@ -4,6 +4,7 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 ### Added
+- 2026-11-28: **System (systemMonitor)** registered: `modules.yaml` entry and `proxy/routes/system.caddy` (with the `@tools` block). Kit icon `server`.
 - 2026-11-28: **AI Access (mcpGateway)** registered: a `modules.yaml` entry and `proxy/routes/mcp.caddy`. Kit icon `bot`.
 - 2026-11-28: Module contract gains optional `GET /api/tools` and `POST /api/tools/<name>` for AI tools. `network.caddy` and `template.caddy` block `/api/tools*` from the LAN, so only the gateway (over `hsh_net`) can call them.
 

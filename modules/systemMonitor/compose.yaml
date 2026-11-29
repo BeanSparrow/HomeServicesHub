@@ -1,0 +1,47 @@
+# systemMonitor ("System"): container health, stats and live logs for the HSH stacks.
+# Start the hub stack (repo root) first; it creates hsh_net.
+# Start:  docker compose up -d --build
+name: hsh-system
+
+services:
+  system:                    # internal DNS name used by the hub (modules.yaml + proxy route)
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DOCKER_URL: http://dockerproxy:2375
+    volumes:
+      - ./data:/data
+    depends_on:
+      - dockerproxy
+    networks:
+      - hsh_net
+      - sys_internal
+    logging: &logging
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+  # Filtered Docker API. Only this stack's private network can reach it; the allow-list is
+  # socket-proxy/haproxy.cfg.template (read the header there before changing anything).
+  dockerproxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment:
+      DISABLE_IPV6: "1"
+      LOG_LEVEL: warning
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./socket-proxy/haproxy.cfg.template:/usr/local/etc/haproxy/haproxy.cfg.template:ro
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - sys_internal
+    logging: *logging
+
+networks:
+  hsh_net:
+    external: true
+  sys_internal:
+    internal: true            # no route to the LAN or other stacks

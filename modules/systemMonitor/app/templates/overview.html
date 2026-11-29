@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_badge, dot with context %}
+{% block title %}System · Containers{% endblock %}
+
+{% block content %}
+<div id="live" class="hsh-stack">
+  {% if error %}
+  <div class="hsh-alert hsh-alert--crit">
+    <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#alert"/></svg>
+    <span class="hsh-spacer">{{ error }}. Showing the last sampled state{% if snap.at %} ({{ snap.at[11:16] }}){% endif %}.</span>
+  </div>
+  {% endif %}
+
+  <div class="sm-summary hsh-muted">
+    {{ running }} of {{ total }} containers running
+    {% if snap.at %} · stats sampled {{ snap.at|since(now) }} ago{% endif %}
+  </div>
+
+  {% for st in stacks %}
+  <section class="hsh-card sm-stack">
+    <header class="sm-stack__head">
+      <h2>{{ st.stack }}</h2>
+      <span class="hsh-muted hsh-small">{{ st.project }}</span>
+    </header>
+    <div class="sm-rows">
+      <div class="sm-row sm-row--head hsh-small hsh-muted" aria-hidden="true">
+        <span></span><span>Container</span><span>Status</span><span>Up</span><span>Restarts</span><span>CPU</span><span>Memory</span><span>CPU, 1 h</span>
+      </div>
+      {% for c in st.containers %}
+      <a class="sm-row" href="{{ url_for('container_page', name=c.name) }}">
+        {{ dot(c.kind) }}
+        <span class="sm-row__name"><strong>{{ c.service }}</strong><span class="hsh-muted hsh-small">{{ c.name }}</span></span>
+        <span>{{ state_badge(c) }}</span>
+        <span class="sm-num" data-label="Up">{{ c.started_at|since(now) if c.state == 'running' else '–' }}</span>
+        <span class="sm-num {{ 'sm-warn' if c.restarts }}" data-label="Restarts">{{ c.restarts }}</span>
+        <span class="sm-num" data-label="CPU">{{ c.cpu_pct|pct }}</span>
+        <span class="sm-num" data-label="Memory">{{ c.mem_bytes|bytes }}</span>
+        <span class="sm-spark">{% if spark[c.name] %}<div class="hsh-chart" data-chart='{{ spark[c.name] }}'></div>{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <section class="hsh-card"><p class="hsh-muted">No HSH containers found{% if not error %} yet{% endif %}.</p></section>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  HSH.liveRegion("#live", 10000, (el) => HSH.chart && HSH.chart.render(el));
+});
+</script>
+{% endblock %}
