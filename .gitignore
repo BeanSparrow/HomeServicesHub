@@ -1,4 +1,4 @@
-# Home Services Hub: repository-wide ignores (each service folder also has its own .gitignore).
+# Home Services Hub: repository-wide ignores. Covers the hub (repo root) and acts as a safety net for every module (each module folder also has its own .gitignore).
 
 # ---- Secrets / local configuration -------------------------------------
 .env

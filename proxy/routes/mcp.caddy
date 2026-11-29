@@ -1,0 +1,9 @@
+# mcpGateway: /mcp/  ->  container "mcpgateway" port 5000.
+# Serves the AI Access UI, the MCP endpoint (/mcp/rpc), pairing and the connect scripts.
+redir /mcp /mcp/ 308
+
+handle_path /mcp/* {
+	reverse_proxy mcpgateway:5000 {
+		header_up X-Forwarded-Prefix /mcp
+	}
+}

@@ -1,0 +1,13 @@
+# Reference module (Modules/moduleTemplate/). Copy this file per module.
+# Public path /template/  ->  container "moduletemplate" port 5000.
+redir /template /template/ 308
+
+handle_path /template/* {
+	# Module tool endpoints are for the MCP gateway only (it calls the container directly).
+	@tools path /api/tools /api/tools/*
+	respond @tools "Not found" 404
+
+	reverse_proxy moduletemplate:5000 {
+		header_up X-Forwarded-Prefix /template
+	}
+}

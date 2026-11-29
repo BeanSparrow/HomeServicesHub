@@ -1,9 +1,0 @@
-# Route for the reference module (moduleTemplate/). Copy this file per module.
-# Public path /template/  ->  container "moduletemplate" port 5000.
-redir /template /template/ 308
-
-handle_path /template/* {
-	reverse_proxy moduletemplate:5000 {
-		header_up X-Forwarded-Prefix /template
-	}
-}

@@ -1,0 +1,4 @@
+# Normalize line endings (later lines override earlier ones).
+*      text=auto
+# Shell scripts must keep LF endings (the hub serves connect.sh to macOS/Linux as-is).
+*.sh   text eol=lf

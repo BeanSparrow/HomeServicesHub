@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}AI Access · Tools{% endblock %}
+
+{% block content %}
+<div class="hsh-stack">
+  <p class="hsh-muted">Tools AI clients can see, depending on each device's access. Modules add tools by dropping a file in their
+    <code>tools/</code> folder; this list refreshes every 30 s.</p>
+
+  {% if errors %}
+  <div class="hsh-alerts">{% for k, v in errors.items() %}
+    <div class="hsh-alert hsh-alert--warn"><strong>{{ k }}</strong>&nbsp;{{ v }}</div>
+  {% endfor %}</div>
+  {% endif %}
+
+  <section class="hsh-card">
+    <h2>Hub (built in)</h2>
+    <table class="hsh-table">
+      <thead><tr><th>Tool</th><th>Tier</th><th>What it does</th></tr></thead>
+      <tbody>
+      {% for name, entry in builtins %}
+        <tr><td><code>hub__{{ name }}</code></td><td><span class="hsh-badge hsh-badge--ok">read</span></td><td>{{ entry[0].description }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% for m in modules %}
+  <section class="hsh-card">
+    <div class="hsh-row mcp-card-head">
+      <h2>{{ m.name }}</h2>
+      <span class="hsh-muted hsh-small">{{ m.tools }} tool{{ 's' if m.tools != 1 }}</span>
+    </div>
+    {% if by_module.get(m.id) %}
+    <table class="hsh-table">
+      <thead><tr><th>Tool</th><th>Tier</th><th>What it does</th></tr></thead>
+      <tbody>
+      {% for t in by_module[m.id] %}
+        <tr>
+          <td><code>{{ t.full_name }}</code></td>
+          <td><span class="hsh-badge {{ {'read': 'hsh-badge--ok', 'write': 'hsh-badge--warn', 'protected': 'hsh-badge--crit'}[t.tier] }}">{{ t.tier }}</span></td>
+          <td>{{ t.description }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="hsh-muted">{{ m.error or 'This module has no AI tools.' }}</p>
+    {% endif %}
+  </section>
+  {% else %}
+  <div class="hsh-card hsh-muted">No modules are online.</div>
+  {% endfor %}
+</div>
+{% endblock %}

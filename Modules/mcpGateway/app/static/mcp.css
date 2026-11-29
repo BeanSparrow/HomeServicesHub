@@ -1,0 +1,35 @@
+/* mcpGateway page styles. Shared components come from /kit/hsh.css. */
+.mcp-title { font-size: 18px; margin: 4px 0 12px; }
+.mcp-card-head { margin-bottom: 12px; }
+.mcp-card-head h2 { margin: 0; }
+.mcp-error { color: var(--hsh-crit); overflow-wrap: anywhere; }
+.mcp-empty { padding: 32px 24px; }
+
+/* approvals */
+.mcp-approvals { display: grid; gap: var(--hsh-gap); grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+.mcp-approval { border-left: 4px solid var(--hsh-warn); display: flex; flex-direction: column; gap: 10px; }
+.mcp-approval__tool { font-size: 18px; text-transform: capitalize; }
+.mcp-approval__who { margin: 0; }
+.mcp-warn-icon { color: var(--hsh-warn); }
+.mcp-args { margin: 0; padding: 10px 12px; border-radius: var(--hsh-radius-sm); background: var(--hsh-surface-2);
+  font: 13px/1.4 var(--hsh-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+
+/* pairing */
+.mcp-pair-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+.mcp-pair-result { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--hsh-line); display: flex; flex-direction: column; gap: 10px; }
+.mcp-code { font: 700 40px/1 var(--hsh-mono); letter-spacing: .12em; color: var(--hsh-accent); }
+.mcp-cmd { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 8px 12px; border-radius: var(--hsh-radius-sm); background: var(--hsh-surface-2); }
+.mcp-cmd code { overflow-wrap: anywhere; font-size: 14px; }
+.mcp-cmd__os { font-weight: 600; font-size: 14px; }
+@media (max-width: 760px) { .mcp-cmd { grid-template-columns: 1fr; } }
+
+/* clients */
+.mcp-client { margin-bottom: var(--hsh-gap); }
+.mcp-client--off { opacity: .7; }
+.mcp-client__name { font-size: 18px; }
+.mcp-grants { display: flex; flex-direction: column; gap: 8px; }
+.mcp-grant { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: 12px; align-items: center;
+  padding: 6px 0; border-top: 1px solid var(--hsh-line); }
+.mcp-grant:first-child { border-top: 0; }
+.mcp-client__actions { margin-top: 8px; }

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}AI Access · Approvals{% endblock %}
+
+{% macro status_badge(s) -%}
+  <span class="hsh-badge {{ {'executed': 'hsh-badge--ok', 'failed': 'hsh-badge--crit', 'denied': 'hsh-badge--crit', 'pending': 'hsh-badge--warn'}.get(s, '') }}">{{ s }}</span>
+{%- endmacro %}
+
+{% block content %}
+<div id="live" class="hsh-stack">
+  <section>
+    <h2 class="mcp-title">Waiting for approval</h2>
+    {% if pending %}
+    <div class="mcp-approvals">
+      {% for a in pending %}
+      <div class="hsh-card mcp-approval">
+        <div class="hsh-row">
+          <svg class="hsh-icon mcp-warn-icon"><use href="{{ kit }}/icons.svg#alert"/></svg>
+          <strong class="mcp-approval__tool">{{ a.module }} · {{ a.tool.replace('_', ' ') }}</strong>
+          <span class="hsh-spacer"></span>
+          <span class="hsh-muted hsh-small">#{{ a.id }} · {{ a.created_at|ago }}</span>
+        </div>
+        <p class="mcp-approval__who">Requested by <strong>{{ a.client_name }}</strong></p>
+        {% if a.args %}<pre class="mcp-args">{{ a.args|pretty }}</pre>{% endif %}
+        <p class="hsh-muted hsh-small">Expires {{ a.expires_at[11:16] }}. Approving runs the action immediately.</p>
+        <div class="hsh-row">
+          <button class="hsh-btn hsh-btn--primary hsh-btn--lg js-decide" type="button" data-decision="approve"
+                  data-url="{{ url_for('decide', aid=a.id) }}" data-label="{{ a.module }} · {{ a.tool.replace('_', ' ') }}">
+            <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#check"/></svg>Approve
+          </button>
+          <button class="hsh-btn hsh-btn--lg js-decide" type="button" data-decision="deny"
+                  data-url="{{ url_for('decide', aid=a.id) }}" data-label="{{ a.module }} · {{ a.tool.replace('_', ' ') }}">
+            <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#x"/></svg>Deny
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="hsh-card hsh-empty mcp-empty">
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#check"/></svg>
+      <p>Nothing waiting. When an AI asks to do something protected (like rebooting the mesh), it shows up here for a household member to approve.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if history %}
+  <section class="hsh-card">
+    <h2>Recent decisions</h2>
+    <table class="hsh-table">
+      <thead><tr><th>#</th><th>Action</th><th>Requested by</th><th>Status</th><th>Decided by</th><th>When</th></tr></thead>
+      <tbody>
+      {% for a in history %}
+        <tr>
+          <td>{{ a.id }}</td>
+          <td>{{ a.module }} · {{ a.tool.replace('_', ' ') }}</td>
+          <td>{{ a.client_name }}</td>
+          <td>{{ status_badge(a.status) }}{% if a.error %}<div class="hsh-small mcp-error">{{ a.error }}</div>{% endif %}</td>
+          <td>{{ a.decided_by or '—' }}</td>
+          <td class="hsh-muted">{{ (a.decided_at or a.created_at)|ago }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const bind = () => document.querySelectorAll(".js-decide").forEach((btn) => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", async () => {
+      const approve = btn.dataset.decision === "approve";
+      const r = await HSH.protectedAction({
+        title: approve ? "Approve AI request" : "Deny AI request",
+        text: `${btn.dataset.label}: enter your PIN to ${approve ? "approve and run it" : "deny it"}.`,
+        url: btn.dataset.url, body: { decision: btn.dataset.decision },
+      });
+      if (!r) return;
+      const a = r.approval;
+      HSH.toast(a.status === "executed" ? `Approved by ${r.user.name}: done` :
+                a.status === "failed" ? `Approved, but it failed: ${a.error}` : `Denied by ${r.user.name}`,
+                a.status === "failed" ? "crit" : undefined);
+      live.now();
+    });
+  });
+  const live = HSH.liveRegion("#live", 10000, bind);
+  bind();
+});
+</script>
+{% endblock %}

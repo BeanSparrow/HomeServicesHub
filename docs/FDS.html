@@ -58,7 +58,7 @@
 
 <header>
   <h1>Home Services Hub</h1>
-  <div class="meta">Functional Design Specification · v0.2 (Draft) · 2026-11-27 · v0.2: per-service folders, homeHub built</div>
+  <div class="meta">Functional Design Specification · v0.2 (Draft) · 2026-11-27 · v0.2: per-service folders, hub built · layout: hub at repo root, modules in <code>Modules/</code></div>
 </header>
 
 <ol class="toc">
@@ -142,17 +142,17 @@ and can be started or stopped without affecting the others.</p>
 <h3>Components</h3>
 <table>
   <tr><th style="width:22%">Component</th><th>Responsibility</th></tr>
-  <tr><td><strong>Caddy</strong></td><td>Single entry point on port 80. Routes paths to containers using <code>handle_path</code>, which strips the prefix and sets <code>X-Forwarded-Prefix</code>. Each module has a route file in <code>homeHub/proxy/routes/&lt;id&gt;.caddy</code>, and the Caddyfile pulls them in with <code>import routes/*.caddy</code>. Requests to <code>/api/internal/*</code> are blocked so they can't be reached from the LAN.</td></tr>
+  <tr><td><strong>Caddy</strong></td><td>Single entry point on port 80. Routes paths to containers using <code>handle_path</code>, which strips the prefix and sets <code>X-Forwarded-Prefix</code>. Each module has a route file in <code>proxy/routes/&lt;id&gt;.caddy</code> (repo root), and the Caddyfile pulls them in with <code>import routes/*.caddy</code>. Requests to <code>/api/internal/*</code> are blocked so they can't be reached from the LAN.</td></tr>
   <tr><td><strong>Hub</strong></td><td>Landing dashboard, module registry, shared UI kit (<code>/kit/</code>), household PIN service, and the admin page (module status, users/PINs).</td></tr>
   <tr><td><strong>Modules</strong></td><td>Independent Flask apps (gunicorn) that implement the Module Contract. They use <code>werkzeug ProxyFix(x_prefix=1)</code> so <code>url_for</code> works behind their path prefix.</td></tr>
 </table>
 
 <h3>Module lifecycle</h3>
 <ul>
-  <li>Each service is a top-level folder with its own <code>compose.yaml</code>. <code>homeHub/</code> creates the shared Docker network <code>hsh_net</code>, and every module joins it as an <em>external</em> network.</li>
+  <li>The hub lives at the repo root; each module is a folder in <code>Modules/</code>. Each has its own <code>compose.yaml</code>. The hub stack (root) creates the shared Docker network <code>hsh_net</code>, and every module joins it as an <em>external</em> network.</li>
   <li>Start or stop one module from its folder: <code>docker compose up -d</code> / <code>docker compose stop</code>. The hub stack must be running first.</li>
-  <li><code>homeHub/hub/config/modules.yaml</code> lists known modules and their internal URLs. A tile appears only when the module's health check passes. A stopped module drops off the dashboard, and the admin page shows it as <em>offline</em>.</li>
-  <li><strong>Adding a module:</strong> copy <code>moduleTemplate/</code>, edit its manifest, add an entry to <code>modules.yaml</code> and a route file, reload Caddy, then run <code>docker compose up -d --build</code> in the new folder.</li>
+  <li><code>hub/config/modules.yaml</code> lists known modules and their internal URLs. A tile appears only when the module's health check passes. A stopped module drops off the dashboard, and the admin page shows it as <em>offline</em>.</li>
+  <li><strong>Adding a module:</strong> copy <code>Modules/moduleTemplate/</code> to a new folder in <code>Modules/</code>, edit its manifest, add an entry to <code>modules.yaml</code> and a route file, reload Caddy, then run <code>docker compose up -d --build</code> in the new folder.</li>
 </ul>
 
 <!-- 4 -->
@@ -164,6 +164,7 @@ and can be started or stopped without affecting the others.</p>
   <tr><td><code>GET /api/health</code></td><td><code>{ status: "ok" | "degraded" | "down", detail }</code>. Also used by Docker's <code>healthcheck</code>.</td></tr>
   <tr><td><code>GET /api/widget</code></td><td>Dashboard widget data as JSON, using one of the standard widget types below. The hub renders it, so all widgets look consistent.</td></tr>
   <tr><td><code>GET /api/alerts</code></td><td><code>[{ level: "info"|"warn"|"crit", text, link }]</code>. Shown as badges and banners on the dashboard (v1 alerting).</td></tr>
+  <tr><td><code>GET /api/tools</code><br><code>POST /api/tools/&lt;name&gt;</code></td><td><em>Optional.</em> AI tools for the MCP gateway (§8.5): <code>[{ name, description, tier: read|write|protected, input_schema }]</code>. <strong>Internal only:</strong> Caddy blocks them from the LAN. One file per tool in the module's <code>tools/</code> package.</td></tr>
   <tr><td><code>GET /</code></td><td>The module's full UI. Pages extend the shared kit layout, which provides the header, back-to-hub control and PIN modal.</td></tr>
 </table>
 <h3>Standard widget types</h3>
@@ -213,7 +214,7 @@ and can be started or stopped without affecting the others.</p>
 <!-- 7 -->
 <h2 id="data"><span class="n">7</span>Data, Config &amp; Backup</h2>
 <ul>
-  <li><strong>Storage:</strong> one SQLite file per module in that service's bind-mounted <code>data/</code> folder (e.g. <code>homeHub/data/hub.db</code>), with WAL mode on. Schema changes use plain numbered SQL migration files run at startup.</li>
+  <li><strong>Storage:</strong> one SQLite file per module in that service's bind-mounted <code>data/</code> folder (e.g. <code>data/hub.db</code> for the hub, <code>Modules/networkMonitor/data/network.db</code>), with WAL mode on. Schema changes use plain numbered SQL migration files run at startup.</li>
   <li><strong>Config:</strong> each module has its own <code>.env</code> (git-ignored) plus a committed <code>.env.example</code>. API keys and app passwords live only in <code>.env</code>.</li>
   <li><strong>Common env:</strong> <code>TZ</code>, <code>HUB_URL=http://hub:5000</code>, <code>LOG_LEVEL</code>.</li>
   <li><strong>Backup (v1):</strong> a nightly script runs SQLite <code>.backup</code> on each <code>data/*/*.db</code> into dated archives, keeps 14 days, and copies them to an external target (see Open Items).</li>
@@ -225,7 +226,7 @@ and can be started or stopped without affecting the others.</p>
 <p>These are high-level summaries only. Each module will get its own detailed design section before it is built.</p>
 
 <h3>8.1 Network Monitor <span class="tag">Built</span></h3>
-<p>Full design: <code>networkMonitor/ARCHITECTURE.md</code>. Goal: replace day-to-day use of the Deco app.</p>
+<p>Full design: <code>Modules/networkMonitor/ARCHITECTURE.md</code>. Goal: replace day-to-day use of the Deco app.</p>
 <ul>
   <li><strong>Sources (hybrid):</strong> the Deco X55 local API via <code>tplinkrouterc6u</code>, polled every 30 s with one long-lived session, plus our own ARP scan (ping sweep in dev) every 60 s and internet pings every 30 s.</li>
   <li><strong>v1:</strong>
@@ -269,7 +270,22 @@ and can be started or stopped without affecting the others.</p>
   <li>Widget: <code>list</code> of pinned notes.</li>
 </ul>
 
-<h3>8.5 Future modules</h3>
+<h3>8.5 MCP Gateway (AI access) <span class="tag">Built</span></h3>
+<p>Full design: <code>Modules/mcpGateway/ARCHITECTURE.md</code>. Lets Claude Desktop and Claude Code on the LAN use module tools through one MCP server at <code>http://&lt;hub&gt;/mcp/rpc</code>. It's a module itself, so stopping it turns all AI access off.</p>
+<ul>
+  <li><strong>Tool aggregation:</strong> each module declares tools in its contract (<code>/api/tools</code>, one file per tool). The gateway exposes them as <code>&lt;module&gt;__&lt;tool&gt;</code>.</li>
+  <li><strong>Client registry:</strong> devices are paired with a one-time code and receive their own key. Each has an owner and per-module grants (<code>none / read / write / protected</code>). Unpaired clients get nothing.</li>
+  <li><strong>Tiers:</strong>
+    <ul>
+      <li><code>read</code>: no side effects.</li>
+      <li><code>write</code>: low risk, audited.</li>
+      <li><code>protected</code>: goes to an <strong>approval queue</strong>. A household member approves with a PIN on the tablet, so the AI never handles a PIN.</li>
+    </ul>
+  </li>
+  <li><strong>Connect scripts</strong> for Windows, macOS and Linux pair the device, install Node.js for the <code>mcp-remote</code> bridge, and configure Claude Desktop and Claude Code.</li>
+</ul>
+
+<h3>8.6 Future modules</h3>
 <p>Ideas only, none committed: meal planning, chores, maintenance and warranty tracker, energy and utilities, cameras. Each future module must implement §4.</p>
 
 <!-- 9 -->
@@ -287,25 +303,26 @@ and can be started or stopped without affecting the others.</p>
 
 <!-- 10 -->
 <h2 id="repo"><span class="n">10</span>Repository Layout</h2>
-<p>One top-level folder per service. Each folder is self-contained: its own <code>compose.yaml</code>, <code>.env</code> and <code>data/</code>, plus the required docs <code>README.md</code>, <code>ARCHITECTURE.md</code> and <code>CHANGELOG.md</code>.</p>
-<pre><code>homeServicesHub/
-├─ homeHub/                  # BUILT: proxy + hub (start this first)
-│  ├─ compose.yaml           # creates the hsh_net network
-│  ├─ proxy/
-│  │  ├─ Caddyfile           # :80, imports routes/*.caddy, blocks /api/internal/*
-│  │  └─ routes/&lt;id&gt;.caddy   # one route file per module
-│  ├─ hub/
-│  │  ├─ app/                # Flask: dashboard, registry, PIN API, admin
-│  │  ├─ kit/                # shared UI kit: hsh.css, hsh.js, icons.svg
-│  │  ├─ config/modules.yaml # known modules + internal URLs
-│  │  └─ migrations/
-│  ├─ data/                  # hub.db, secret_key (git-ignored)
-│  └─ README.md              # run steps, module contract, kit API
-├─ moduleTemplate/           # BUILT: copy-to-start reference module (tap counter demo)
-├─ networkMonitor/           # BUILT: collector + web UI (see its ARCHITECTURE.md)
-├─ homeInventory/            # later
-├─ calendar/                 # later
-├─ notes/                    # later
+<p>The repo root is the hub stack; each module is a folder in <code>Modules/</code>. Each stack is self-contained: its own <code>compose.yaml</code>, <code>.env</code> and <code>data/</code>, plus the required docs <code>README.md</code>, <code>ARCHITECTURE.md</code> and <code>CHANGELOG.md</code>.</p>
+<pre><code>HomeServicesHub/            # repo root = hub stack (start this first)
+├─ compose.yaml              # proxy + hub; creates the hsh_net network
+├─ proxy/
+│  ├─ Caddyfile              # :80, imports routes/*.caddy, blocks /api/internal/*
+│  └─ routes/&lt;id&gt;.caddy      # one route file per module
+├─ hub/
+│  ├─ app/                   # Flask: dashboard, registry, PIN API, admin
+│  ├─ kit/                   # shared UI kit: hsh.css, hsh.js, icons.svg
+│  ├─ config/modules.yaml    # known modules + internal URLs
+│  └─ migrations/
+├─ data/                     # hub.db, secret_key (git-ignored)
+├─ README.md                 # overview, run steps, module contract, kit API
+├─ Modules/
+│  ├─ networkMonitor/        # BUILT: collector + web UI (see its ARCHITECTURE.md)
+│  ├─ mcpGateway/            # BUILT: AI Access, MCP server for Claude clients
+│  ├─ moduleTemplate/        # BUILT: copy-to-start reference module (tap counter demo)
+│  ├─ homeInventory/         # later
+│  ├─ calendar/              # later
+│  └─ notes/                 # later
 ├─ scripts/                  # backup, new-module helper (later)
 └─ docs/
    └─ FDS.html               # this document</code></pre>

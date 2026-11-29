@@ -1,0 +1,12 @@
+# networkMonitor web UI: /network/  ->  container "network" port 5000.
+redir /network /network/ 308
+
+handle_path /network/* {
+	# Module tool endpoints are for the MCP gateway only (it calls network:5000 directly).
+	@tools path /api/tools /api/tools/*
+	respond @tools "Not found" 404
+
+	reverse_proxy network:5000 {
+		header_up X-Forwarded-Prefix /network
+	}
+}

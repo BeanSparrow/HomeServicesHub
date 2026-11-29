@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}AI Access · Devices{% endblock %}
+
+{% macro level_select(name, current, levels, cls='') -%}
+  <select class="hsh-select {{ cls }}" name="{{ name }}">
+    {% for l in levels %}<option value="{{ l }}" {{ 'selected' if l == current }}>{{ {'none': 'No access', 'read': 'Read', 'write': 'Read + write', 'protected': 'Everything (protected needs approval)'}[l] }}</option>{% endfor %}
+  </select>
+{%- endmacro %}
+
+{% block content %}
+<div class="hsh-stack">
+
+  <section class="hsh-card mcp-add">
+    <div class="hsh-row mcp-card-head">
+      <h2>Add a device</h2>
+      <span class="hsh-spacer"></span>
+      <span class="hsh-muted hsh-small">Pairs Claude Desktop / Claude Code on another computer</span>
+    </div>
+    <form id="pair-form" class="mcp-pair-form" autocomplete="off">
+      <div class="hsh-field">
+        <label for="p-name">Device name (optional)</label>
+        <input class="hsh-input" id="p-name" name="name" maxlength="60" placeholder="e.g. Office PC">
+      </div>
+      <div class="hsh-field">
+        <label for="p-owner">Owner</label>
+        <select class="hsh-select" id="p-owner" name="owner">
+          <option value="">Household</option>
+          {% for m in members %}<option>{{ m }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="hsh-field">
+        <label for="p-level">Starting access (all modules)</label>
+        {{ level_select('default_level', 'read', levels) }}
+      </div>
+      <button class="hsh-btn hsh-btn--primary" type="submit"><svg class="hsh-icon"><use href="{{ kit }}/icons.svg#plus"/></svg>Create pairing code</button>
+    </form>
+
+    <div id="pair-result" class="mcp-pair-result" hidden>
+      <p class="hsh-muted">On the device you want to connect, open a terminal and run the command for its system. When asked, enter this code:</p>
+      <div class="mcp-code" id="pair-code"></div>
+      <p class="hsh-muted hsh-small" id="pair-expiry"></p>
+      <div class="mcp-cmd"><span class="mcp-cmd__os">Windows (PowerShell)</span><code id="cmd-win"></code><button class="hsh-btn js-copy" type="button" data-target="cmd-win">Copy</button></div>
+      <div class="mcp-cmd"><span class="mcp-cmd__os">macOS / Linux (Terminal)</span><code id="cmd-unix"></code><button class="hsh-btn js-copy" type="button" data-target="cmd-unix">Copy</button></div>
+      <p class="hsh-muted hsh-small">The script installs Node.js if needed, configures Claude Desktop (and Claude Code if installed), then asks you to restart Claude.</p>
+      <div id="pair-local-warn" class="hsh-alert hsh-alert--warn" hidden>
+        You opened this page as <strong>localhost</strong>, so the commands point at this computer only. Open the hub using its network address
+        (e.g. <code>http://192.168.x.x/mcp/clients</code>) or set <code>HSH_PUBLIC_URL</code> in <code>Modules/mcpGateway/.env</code>.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mcp-title">Paired devices</h2>
+    {% if not modules %}<p class="hsh-muted">No modules with tools are online right now; grants can still be set when they come back.</p>{% endif %}
+    {% for c in clients %}
+    <div class="hsh-card mcp-client {{ '' if c.enabled else 'mcp-client--off' }}" data-id="{{ c.id }}">
+      <div class="hsh-row mcp-card-head">
+        <span class="hsh-dot {{ 'hsh-dot--ok' if c.enabled else '' }}"></span>
+        <strong class="mcp-client__name">{{ c.name }}</strong>
+        {% if not c.enabled %}<span class="hsh-badge">Disabled</span>{% endif %}
+        <span class="hsh-spacer"></span>
+        <span class="hsh-muted hsh-small">{{ c.owner or 'Household' }} · key <code>{{ c.key_prefix }}…</code> · last used {{ c.last_seen|ago }}{% if c.last_ip %} from {{ c.last_ip }}{% endif %}</span>
+      </div>
+      <form class="mcp-grants js-grants" data-url="{{ url_for('save_grants', cid=c.id) }}">
+        <div class="mcp-grant">
+          <span>All other modules (default)</span>
+          {{ level_select('default_level', c.default_level, levels) }}
+        </div>
+        {% for m in modules %}
+        <div class="mcp-grant">
+          <span>{{ m.name }} <span class="hsh-muted hsh-small">({{ m.tools }} tools)</span></span>
+          <select class="hsh-select" name="grant:{{ m.id }}">
+            <option value="" {{ 'selected' if m.id not in c.grants }}>Use default</option>
+            {% for l in levels %}<option value="{{ l }}" {{ 'selected' if c.grants.get(m.id) == l }}>{{ {'none': 'No access', 'read': 'Read', 'write': 'Read + write', 'protected': 'Everything (protected needs approval)'}[l] }}</option>{% endfor %}
+          </select>
+        </div>
+        {% endfor %}
+        <div class="hsh-row mcp-client__actions">
+          <button class="hsh-btn hsh-btn--primary" type="submit">Save access</button>
+          <span class="hsh-spacer"></span>
+          <button class="hsh-btn js-enable" type="button" data-url="{{ url_for('set_enabled', cid=c.id) }}" data-enabled="{{ 0 if c.enabled else 1 }}">
+            {{ 'Disable' if c.enabled else 'Enable' }}
+          </button>
+          <button class="hsh-btn hsh-btn--danger js-delete" type="button" data-url="{{ url_for('delete_client', cid=c.id) }}" data-name="{{ c.name }}">
+            <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#trash"/></svg>Remove
+          </button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="hsh-card hsh-muted">No devices paired yet. Create a pairing code above.</div>
+    {% endfor %}
+  </section>
+
+  <section class="hsh-card">
+    <h2>Manual setup</h2>
+    <p class="hsh-muted">MCP endpoint: <code>{{ base }}/rpc</code> · header <code>Authorization: Bearer &lt;device key&gt;</code> (the key is created by the connect script during pairing).</p>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const pairUrl = {{ url_for('create_pairing')|tojson }};
+
+  document.getElementById("pair-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const r = await HSH.protectedAction({
+      title: "Create pairing code", text: "Enter your PIN to let a new device connect.", url: pairUrl,
+      body: { name: f.get("name"), owner: f.get("owner"), default_level: f.get("default_level") },
+    });
+    if (!r) return;
+    document.getElementById("pair-code").textContent = r.code;
+    document.getElementById("pair-expiry").textContent = `Valid for ${r.minutes} minutes, single use.`;
+    document.getElementById("cmd-win").textContent = r.commands.windows;
+    document.getElementById("cmd-unix").textContent = r.commands.mac_linux;
+    document.getElementById("pair-local-warn").hidden = !r.base_local;
+    document.getElementById("pair-result").hidden = false;
+  });
+
+  document.querySelectorAll(".js-copy").forEach((b) => b.addEventListener("click", async () => {
+    const text = document.getElementById(b.dataset.target).textContent;
+    try { await navigator.clipboard.writeText(text); HSH.toast("Copied"); }
+    catch (_) { HSH.toast("Select the command and copy it manually"); }
+  }));
+
+  document.querySelectorAll(".js-grants").forEach((form) => form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const grants = {}; let def = "read";
+    new FormData(form).forEach((v, k) => {
+      if (k === "default_level") def = v;
+      else if (k.startsWith("grant:") && v) grants[k.slice(6)] = v;
+    });
+    const r = await HSH.protectedAction({ title: "Change AI access", text: "Enter your PIN to save.", url: form.dataset.url,
+                                          body: { grants, default_level: def } });
+    if (r) HSH.toast("Access saved");
+  }));
+
+  document.querySelectorAll(".js-enable").forEach((b) => b.addEventListener("click", async () => {
+    const enable = b.dataset.enabled === "1";
+    const r = await HSH.protectedAction({ title: enable ? "Enable device" : "Disable device", text: "Enter your PIN.",
+                                          url: b.dataset.url, body: { enabled: enable } });
+    if (r) location.reload();
+  }));
+
+  document.querySelectorAll(".js-delete").forEach((b) => b.addEventListener("click", async () => {
+    if (!await HSH.confirm({ title: `Remove ${b.dataset.name}?`, text: "Its key stops working immediately. Pair it again to reconnect.", okText: "Continue", danger: true })) return;
+    const r = await HSH.protectedAction({ title: "Remove device", text: "Enter your PIN.", url: b.dataset.url });
+    if (r) location.reload();
+  }));
+});
+</script>
+{% endblock %}
