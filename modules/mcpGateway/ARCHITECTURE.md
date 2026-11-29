@@ -140,7 +140,7 @@ Each script:
 |---|---|
 | `__init__.py` | App factory, `MANIFEST`, config, migrations, DB connection |
 | `rpc.py` | MCP endpoint: auth, Origin check, JSON-RPC dispatch, grant checks, forwarding, approval creation, call log |
-| `upstream.py` | Module list from the hub, tool catalog (30 s cache), forwarding to `<module>/api/tools/<name>` |
+| `upstream.py` | Module list from the hub, tool catalog (30 s cache, kept warm by a background thread), forwarding to `<module>/api/tools/<name>`. `peek()` returns the cache without network calls. |
 | `registry.py` | Client keys (hashed), grants and levels, pairing codes with rate limiting |
 | `approvals.py` | Approval queue: create, expire, decide (approve runs the tool), list |
 | `views.py` | UI pages (Approvals, Devices, Tools, Activity), PIN-protected admin actions, contract (`health`, `widget`, `alerts`) |
@@ -150,6 +150,10 @@ Each script:
 | `scripts/` | Connect script templates (`__HSH_BASE__` is filled in per request) |
 
 In the UI, clients are called **Devices**.
+
+## 9a. No callbacks from hub-polled endpoints
+
+The hub polls `/api/health`, `/api/manifest`, `/api/widget` and `/api/alerts`. These must never call the hub: the hub's `/api/modules` polls every module again, including this one, so a callback loops until timeouts (the tile disappears and the module shows *degraded*). They read `Upstream.peek()`, which a background thread refreshes every 30 s. `tests/test_gateway.py` fails if one of them tries to refresh.
 
 ## 10. Security notes
 

@@ -78,7 +78,8 @@ def register(app):
             get_db().execute("SELECT 1")
         except sqlite3.Error as exc:
             return jsonify(status="down", detail=str(exc)), 503
-        cache = app.extensions["upstream"].refresh()
+        # peek(), never refresh(): the hub calls this endpoint, so asking the hub from here loops.
+        cache = app.extensions["upstream"].peek()
         if "hub" in cache["errors"]:
             return jsonify(status="degraded", detail="hub module list unavailable")
         return jsonify(status="ok", detail="")
@@ -89,7 +90,7 @@ def register(app):
         pending = approvals.pending_count(conn, t)
         clients = conn.execute("SELECT COUNT(*) FROM clients WHERE enabled = 1").fetchone()[0]
         calls = conn.execute("SELECT COUNT(*) FROM calls WHERE ts >= ?", (t.date().isoformat(),)).fetchone()[0]
-        tools = len(app.extensions["upstream"].catalog())
+        tools = len(app.extensions["upstream"].peek()["tools"])  # peek(): polled by the hub, see health()
         return jsonify(type="status", items=[
             {"label": "Approvals waiting", "state": "warn" if pending else "ok", "meta": str(pending)},
             {"label": "Paired devices", "state": "ok" if clients else "off", "meta": str(clients)},

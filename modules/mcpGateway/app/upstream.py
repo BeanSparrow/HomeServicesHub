@@ -28,7 +28,8 @@ class Upstream:
     # ----- discovery -----
 
     def _fetch_modules(self) -> list[dict]:
-        r = requests.get(f"{self.hub_url}/api/modules", timeout=self.timeout)
+        # Generous: this runs in the background refresher, and the hub may be polling a slow module.
+        r = requests.get(f"{self.hub_url}/api/modules", timeout=max(self.timeout, 10))
         r.raise_for_status()
         return [m for m in r.json() if m.get("online") and m.get("id") != self.self_id]
 
@@ -75,6 +76,30 @@ class Upstream:
         with self._lock:
             self._cache = {"at": time.time(), "modules": summary, "tools": tools, "errors": errors}
             return self._cache
+
+    def peek(self) -> dict:
+        """The last known state, without contacting anything.
+
+        The hub polls this module's /api/health and /api/widget, and refresh() calls the hub's
+        /api/modules, which polls every module again. Calling refresh() from those endpoints makes
+        a loop that times out (tile missing, status "degraded"), so they must use peek().
+        """
+        with self._lock:
+            return self._cache
+
+    def start_background(self, interval: float | None = None) -> None:
+        """Keep the cache warm from a daemon thread, so peek() stays current."""
+        interval = interval or self.ttl
+
+        def loop():
+            while True:
+                try:
+                    self.refresh(force=True)
+                except Exception:  # never let the refresher die
+                    log.exception("background refresh failed")
+                time.sleep(interval)
+
+        threading.Thread(target=loop, name="upstream-refresh", daemon=True).start()
 
     def catalog(self) -> dict:
         return self.refresh()["tools"]

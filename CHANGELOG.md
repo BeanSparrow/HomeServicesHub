@@ -31,6 +31,8 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
   - CSS for tabs, filter chips, key/value grids and signal meters.
 
 ### Fixed
+- 2026-11-28: Module polling has one deadline per round (module timeout + 1 s). A stopped module's container name can take 4–8 s to fail DNS, which the per-request timeout doesn't cover; that stalled the dashboard and `/api/modules` for every caller. Late modules now show as offline (`Timeout`) for that round.
+- 2026-11-28: `modules.yaml`: the reference `template` module is `enabled: false` by default (set it to `true` while running it).
 - 2026-11-28: `.hsh-dot` is now `inline-block`, so status dots show inside tables and text.
 - 2026-11-28: `hsh.js` no longer overwrites `window.HSH`, so add-ons like `HSH.chart` can load in either order.
 

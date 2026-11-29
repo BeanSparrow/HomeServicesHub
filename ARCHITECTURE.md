@@ -29,7 +29,7 @@ Module ──► hub:5000/api/internal/pin/verify | /audit | /users   (internal 
 | `__init__.py` | App factory, ProxyFix, blueprints, `/kit/` route |
 | `config.py` | Environment config. Generates and stores `secret_key` in `/data` on first run. |
 | `db.py` | SQLite connection per request, numbered SQL migrations, `audit()` helper |
-| `registry.py` | Reads `modules.yaml`, polls modules in parallel (2 s timeout, 10 s cache), and sanitises everything modules return |
+| `registry.py` | Reads `modules.yaml`, polls modules in parallel (2 s request timeout, one deadline of timeout + 1 s per round so slow DNS for a stopped module can't stall it, 10 s cache), and sanitises everything modules return |
 | `pins.py` | Member CRUD, PIN hashing (werkzeug scrypt), PIN uniqueness, lockout (5 failures → 60 s per client) |
 | `views.py` | Dashboard page, `dashboard_data()`, PWA manifest |
 | `api.py` | Public `/api/*` and internal `/api/internal/*` endpoints |

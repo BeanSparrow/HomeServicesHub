@@ -10,7 +10,7 @@ import logging
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 
 import requests
 import yaml
@@ -163,7 +163,21 @@ def snapshot(modules_file, ttl: float, timeout: float, force: bool = False) -> d
         if not force and _cache["data"] and time.time() - _cache["at"] < ttl:
             return _cache["data"]
     modules = load_modules(modules_file)
-    results = list(_pool.map(lambda m: poll_module(m, timeout), modules))
+    futures = [_pool.submit(poll_module, m, timeout) for m in modules]
+    # One deadline for the whole poll. A per-request timeout doesn't cover DNS: a stopped module's
+    # container name can take 4-8 s to fail to resolve on Docker's network, which would stall the
+    # dashboard and every caller of /api/modules. Late modules are reported offline this round.
+    wait(futures, timeout=timeout + 1)
+    results = []
+    for m, f in zip(modules, futures):
+        if f.done() and f.exception() is None:
+            results.append(f.result())
+        else:
+            results.append({
+                "id": m["id"], "path": m["path"], "url": m["url"], "enabled": m["enabled"],
+                "status": "down", "detail": "Timeout", "online": False,
+                "manifest": _clean_manifest({}, m["id"]), "widget": None, "alerts": [],
+            })
     data = {"generated_at": time.time(), "modules": results}
     with _cache_lock:
         _cache.update(at=time.time(), data=data)

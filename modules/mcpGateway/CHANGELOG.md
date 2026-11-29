@@ -3,6 +3,9 @@
 All notable changes to this service. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- 2026-11-28: **Dashboard tile missing / "Degraded".** `/api/health` and `/api/widget` called the hub's `/api/modules`, which polls every module again, including this one, so the two looped until timeouts. Hub-polled endpoints now read the cached state (`Upstream.peek()`), and a background thread refreshes the module list and tool catalog every 30 s (`HSH_UPSTREAM_BACKGROUND=0` turns it off; tests do). The hub request in the refresher waits up to 10 s. Regression test added.
+
 ### Changed
 - 2026-11-28: Folder moved to `modules/mcpGateway/` (the hub is now the repo root). Doc links and comments updated; compose project, container and data paths inside the folder are unchanged. Run `docker compose down` before moving folders.
 

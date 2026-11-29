@@ -24,7 +24,8 @@ TOOLS = {
 class GatewayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        os.environ.update(HSH_DATA_DIR=tempfile.mkdtemp(), HUB_URL="http://hub.invalid", HSH_PUBLIC_URL="")
+        os.environ.update(HSH_DATA_DIR=tempfile.mkdtemp(), HUB_URL="http://hub.invalid", HSH_PUBLIC_URL="",
+                          HSH_UPSTREAM_BACKGROUND="0")
         from app import create_app, hub, views
         cls.app = create_app()
         cls.app.testing = True
@@ -33,6 +34,7 @@ class GatewayTests(unittest.TestCase):
         cls.calls = []
         up.refresh = lambda force=False: {"modules": [{"id": "network", "name": "Network", "status": "ok", "tools": 3, "error": None}],
                                           "tools": TOOLS, "errors": {}}
+        up.peek = lambda: {"modules": [], "tools": TOOLS, "errors": {}}
         up.catalog = lambda: TOOLS
         up.modules = lambda: [{"id": "network", "name": "Network", "status": "ok", "tools": 3, "error": None}]
 
@@ -204,6 +206,27 @@ class GatewayTests(unittest.TestCase):
         sh = self.c.get("/connect.sh", headers={"X-Forwarded-Prefix": "/mcp"}).get_data(as_text=True)
         self.assertIn("BASE='http://localhost/mcp'", sh)
         self.assertNotIn("\r\n", sh)
+
+    def test_hub_polled_endpoints_never_call_the_hub(self):
+        # The hub polls health/widget/alerts; if they called back into the hub, the two would loop
+        # until timeouts (tile missing from the dashboard, status "degraded").
+        up = self.app.extensions["upstream"]
+        saved_refresh, saved_catalog, saved_peek = up.refresh, up.catalog, up.peek
+
+        def boom(*a, **k):
+            raise AssertionError("hub-polled endpoint tried to refresh from the hub")
+        up.refresh = up.catalog = boom
+        try:
+            r = self.c.get("/api/health")
+            self.assertEqual(r.json["status"], "ok")
+            self.assertEqual(self.c.get("/api/widget").status_code, 200)
+            self.assertEqual(self.c.get("/api/alerts").status_code, 200)
+            self.assertEqual(self.c.get("/api/manifest").status_code, 200)
+            # A failed background refresh shows as degraded, still without calling out.
+            up.peek = lambda: {"modules": [], "tools": {}, "errors": {"hub": "ConnectTimeout"}}
+            self.assertEqual(self.c.get("/api/health").json["status"], "degraded")
+        finally:
+            up.refresh, up.catalog, up.peek = saved_refresh, saved_catalog, saved_peek
 
 
 if __name__ == "__main__":

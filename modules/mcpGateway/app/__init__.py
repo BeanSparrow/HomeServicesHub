@@ -104,6 +104,8 @@ def create_app() -> Flask:
 
     from .upstream import Upstream
     app.extensions["upstream"] = Upstream(app.config["HUB_URL"], MANIFEST["id"])
+    if os.environ.get("HSH_UPSTREAM_BACKGROUND", "1") != "0":  # tests turn this off
+        app.extensions["upstream"].start_background()
 
     from . import connect, rpc, views
     views.register(app)

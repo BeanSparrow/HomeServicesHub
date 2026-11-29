@@ -8,6 +8,8 @@ The demo feature is a shared tap counter: tapping is open to everyone, and reset
 
 The hub stack (repo root, `../..`) must already be running.
 
+The template is **disabled** in the hub's `hub/config/modules.yaml` by default, so the hub doesn't spend time polling a container that usually isn't running. Set its `enabled:` to `true` while you run it (no hub restart needed), and back to `false` afterwards.
+
 ```powershell
 copy .env.example .env
 docker compose up -d --build

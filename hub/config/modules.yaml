@@ -16,7 +16,10 @@ modules:
     path: /mcp/
     enabled: true
 
+  # Reference module (modules/moduleTemplate). Disabled: it isn't normally running, and polling a
+  # stopped container costs seconds per dashboard refresh (its name fails to resolve slowly).
+  # Set to true while you run it.
   - id: template
     url: http://moduletemplate:5000
     path: /template/
-    enabled: true
+    enabled: false
