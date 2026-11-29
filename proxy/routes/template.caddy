@@ -1,4 +1,4 @@
-# Reference module (Modules/moduleTemplate/). Copy this file per module.
+# Reference module (modules/moduleTemplate/). Copy this file per module.
 # Public path /template/  ->  container "moduletemplate" port 5000.
 redir /template /template/ 308
 

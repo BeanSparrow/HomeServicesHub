@@ -12,7 +12,7 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
   The endpoints are internal only (blocked by Caddy, and the app rejects proxied requests). `web/actions.py` holds the shared UI/tool action logic. 6 tool tests (39 total).
 
 ### Changed
-- 2026-11-28: Folder moved to `Modules/networkMonitor/` (the hub is now the repo root). Doc links and comments updated; compose project, container and data paths inside the folder are unchanged. Run `docker compose down` before moving folders.
+- 2026-11-28: Folder moved to `modules/networkMonitor/` (the hub is now the repo root). Doc links and comments updated; compose project, container and data paths inside the folder are unchanged. Run `docker compose down` before moving folders.
 - 2026-11-28: The web service's gunicorn timeout is raised to 120 s, so `run_speedtest` can wait for the result.
 
 ### Changed (breaking)

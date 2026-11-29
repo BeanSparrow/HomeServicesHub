@@ -4,7 +4,7 @@ A self-hosted, LAN-only household hub. One touch-friendly landing page (built fo
 
 Stack: Python / Flask, Jinja, vanilla JS and CSS (no build step), SQLite, Docker Compose, Caddy.
 
-The repo root **is the hub**: reverse proxy, dashboard, module registry, household PINs and the shared UI kit. Modules live in [`Modules/`](Modules/).
+The repo root **is the hub**: reverse proxy, dashboard, module registry, household PINs and the shared UI kit. Modules live in [`modules/`](modules/).
 
 ```
 HomeServicesHub/
@@ -19,7 +19,7 @@ HomeServicesHub/
 │  ├─ config/modules.yaml  modules the hub polls (mounted, edit without rebuild)
 │  └─ migrations/        numbered SQL files, applied at startup
 ├─ docs/FDS.html         functional design
-└─ Modules/              one folder per module, each its own Compose project
+└─ modules/              one folder per module, each its own Compose project
 ```
 
 ## Services
@@ -27,9 +27,9 @@ HomeServicesHub/
 | Folder | What it is | Status |
 |---|---|---|
 | [root](ARCHITECTURE.md) (hub) | Reverse proxy (Caddy), dashboard, module registry, household PINs, shared UI kit | Running |
-| [`Modules/networkMonitor/`](Modules/networkMonitor/README.md) | Devices, internet health, speed tests, TP-Link Deco mesh status | Running |
-| [`Modules/mcpGateway/`](Modules/mcpGateway/README.md) | **AI Access:** MCP server so Claude Desktop and Claude Code on the LAN can use module tools, with per-device access and approvals | Running |
-| [`Modules/moduleTemplate/`](Modules/moduleTemplate/README.md) | Copy-to-start reference module (UI, contract, and one AI tool per tier) | Reference |
+| [`modules/networkMonitor/`](modules/networkMonitor/README.md) | Devices, internet health, speed tests, TP-Link Deco mesh status | Running |
+| [`modules/mcpGateway/`](modules/mcpGateway/README.md) | **AI Access:** MCP server so Claude Desktop and Claude Code on the LAN can use module tools, with per-device access and approvals | Running |
+| [`modules/moduleTemplate/`](modules/moduleTemplate/README.md) | Copy-to-start reference module (UI, contract, and one AI tool per tier) | Reference |
 
 The hub (this folder) and each module folder have their own `README.md` (how to run it), `ARCHITECTURE.md` (how it works) and `CHANGELOG.md`. The system design is in [`docs/FDS.html`](docs/FDS.html).
 
@@ -58,20 +58,20 @@ copy .env.example .env; docker compose up -d --build
 Then each module you want:
 
 ```powershell
-cd Modules\networkMonitor; copy .env.example .env   # then fill in DECO_HOST / DECO_PASSWORD
+cd modules\networkMonitor; copy .env.example .env   # then fill in DECO_HOST / DECO_PASSWORD
 docker compose up -d --build
 cd ..\mcpGateway; copy .env.example .env; docker compose up -d --build   # optional: AI access
 ```
 
 Open <http://localhost> (or `http://localhost:<HSH_PORT>` if you changed the port). On first visit, go to **Admin** (top-right icon) and create household members and their PINs.
 
-The reference module starts the same way (`cd Modules\moduleTemplate; docker compose up -d --build`). Its tile appears on the dashboard within about 30 seconds. Stopping it (`docker compose stop`) removes the tile, and Admin shows it as Offline.
+The reference module starts the same way (`cd modules\moduleTemplate; docker compose up -d --build`). Its tile appears on the dashboard within about 30 seconds. Stopping it (`docker compose stop`) removes the tile, and Admin shows it as Offline.
 
 > Before moving or renaming any of these folders, run `docker compose down` in each stack. Docker records data folders by full path, so containers left running keep using the old location.
 
 ## Adding a module
 
-1. Copy `Modules/moduleTemplate/` to a new folder in `Modules/`, then change `MANIFEST` in `app/__init__.py` and the service name in `compose.yaml`.
+1. Copy `modules/moduleTemplate/` to a new folder in `modules/`, then change `MANIFEST` in `app/__init__.py` and the service name in `compose.yaml`.
 2. Add an entry to `hub/config/modules.yaml` (`id`, internal `url`, public `path`).
 3. Copy `proxy/routes/template.caddy` to `proxy/routes/<id>.caddy` and change the path and service name. Keep the `@tools` block, which hides the module's AI tool endpoints from the LAN.
 4. Reload the proxy from the repo root: `docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile`
@@ -88,7 +88,7 @@ Every module serves these on internal port 5000:
 | `GET /api/widget` | One of the widget shapes below |
 | `GET /api/alerts` | `[{level: "info"\|"warn"\|"crit", text, link}]` |
 | `GET /` | The module UI, using `/kit/hsh.css` and `/kit/hsh.js` |
-| `GET /api/tools`, `POST /api/tools/<name>` | *Optional.* AI tools for the MCP gateway ([`Modules/mcpGateway`](Modules/mcpGateway/README.md)), one file per tool in the module's `tools/` package. **Internal only:** the module's route file blocks them at Caddy. |
+| `GET /api/tools`, `POST /api/tools/<name>` | *Optional.* AI tools for the MCP gateway ([`modules/mcpGateway`](modules/mcpGateway/README.md)), one file per tool in the module's `tools/` package. **Internal only:** the module's route file blocks them at Caddy. |
 
 Widget shapes (at most 8 items; the hub renders them):
 
@@ -145,8 +145,8 @@ Nothing secret or personal is committed. The root `.gitignore` covers the hub an
 | `.env`, `.env.*` (except `.env.example`) | Deco / TP-Link password, local settings |
 | `data/`, `*.db*` | PIN hashes, activity log, device names, MACs, IPs, history |
 | `*secret_key*` | Flask session keys (generated on first run) |
-| `**/tools/output/` | Raw Deco captures with real device details (`Modules/networkMonitor/tools/output/`) |
+| `**/tools/output/` | Raw Deco captures with real device details (`modules/networkMonitor/tools/output/`) |
 
-AI device keys are stored only as hashes in `Modules/mcpGateway/data/mcp.db` (ignored).
+AI device keys are stored only as hashes in `modules/mcpGateway/data/mcp.db` (ignored).
 
 Test fixtures and demo data are synthetic.

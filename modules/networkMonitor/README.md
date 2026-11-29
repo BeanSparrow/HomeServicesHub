@@ -26,7 +26,7 @@ Pages refresh themselves every 30 s. Protected actions are checked by the hub's 
 
 ## AI tools (for the MCP gateway)
 
-One file per tool in `web/tools/`. To add a tool, add a file. The gateway (`Modules/mcpGateway`) exposes them as `network__<tool>`.
+One file per tool in `web/tools/`. To add a tool, add a file. The gateway (`modules/mcpGateway`) exposes them as `network__<tool>`.
 
 | Tool | Tier | Does |
 |---|---|---|

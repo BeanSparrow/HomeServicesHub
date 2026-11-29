@@ -8,7 +8,7 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
 - 2026-11-28: Module contract gains optional `GET /api/tools` and `POST /api/tools/<name>` for AI tools. `network.caddy` and `template.caddy` block `/api/tools*` from the LAN, so only the gateway (over `hsh_net`) can call them.
 
 ### Changed (breaking)
-- 2026-11-28: **Repo layout:** the hub moved from `homeHub/` to the repo root (`compose.yaml`, `hub/`, `proxy/`, `data/`, `.env`), and the modules moved into `Modules/` (`Modules/networkMonitor`, `Modules/mcpGateway`, `Modules/moduleTemplate`). Compose project names, the `hsh_net` network, container names and routes are unchanged. Run `docker compose down` in each stack before moving folders. The hub's README merged into the root README, and its `.gitignore` into the root one.
+- 2026-11-28: **Repo layout:** the hub moved from `homeHub/` to the repo root (`compose.yaml`, `hub/`, `proxy/`, `data/`, `.env`), and the modules moved into `modules/` (`modules/networkMonitor`, `modules/mcpGateway`, `modules/moduleTemplate`). Compose project names, the `hsh_net` network, container names and routes are unchanged. Run `docker compose down` in each stack before moving folders. The hub's README merged into the root README, and its `.gitignore` into the root one.
 - 2026-11-28: Project renamed to **Home Services Hub (HSH)**. Every `HHS`/`hhs` identifier is now `HSH`/`hsh`:
   - env vars (`HSH_PORT`, `HSH_HOUSEHOLD_NAME`, `HSH_DATA_DIR`, …)
   - Compose project `hsh-hub` and network `hsh_net`

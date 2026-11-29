@@ -58,7 +58,7 @@
 
 <header>
   <h1>Home Services Hub</h1>
-  <div class="meta">Functional Design Specification · v0.2 (Draft) · 2026-11-27 · v0.2: per-service folders, hub built · layout: hub at repo root, modules in <code>Modules/</code></div>
+  <div class="meta">Functional Design Specification · v0.2 (Draft) · 2026-11-27 · v0.2: per-service folders, hub built · layout: hub at repo root, modules in <code>modules/</code></div>
 </header>
 
 <ol class="toc">
@@ -149,10 +149,10 @@ and can be started or stopped without affecting the others.</p>
 
 <h3>Module lifecycle</h3>
 <ul>
-  <li>The hub lives at the repo root; each module is a folder in <code>Modules/</code>. Each has its own <code>compose.yaml</code>. The hub stack (root) creates the shared Docker network <code>hsh_net</code>, and every module joins it as an <em>external</em> network.</li>
+  <li>The hub lives at the repo root; each module is a folder in <code>modules/</code>. Each has its own <code>compose.yaml</code>. The hub stack (root) creates the shared Docker network <code>hsh_net</code>, and every module joins it as an <em>external</em> network.</li>
   <li>Start or stop one module from its folder: <code>docker compose up -d</code> / <code>docker compose stop</code>. The hub stack must be running first.</li>
   <li><code>hub/config/modules.yaml</code> lists known modules and their internal URLs. A tile appears only when the module's health check passes. A stopped module drops off the dashboard, and the admin page shows it as <em>offline</em>.</li>
-  <li><strong>Adding a module:</strong> copy <code>Modules/moduleTemplate/</code> to a new folder in <code>Modules/</code>, edit its manifest, add an entry to <code>modules.yaml</code> and a route file, reload Caddy, then run <code>docker compose up -d --build</code> in the new folder.</li>
+  <li><strong>Adding a module:</strong> copy <code>modules/moduleTemplate/</code> to a new folder in <code>modules/</code>, edit its manifest, add an entry to <code>modules.yaml</code> and a route file, reload Caddy, then run <code>docker compose up -d --build</code> in the new folder.</li>
 </ul>
 
 <!-- 4 -->
@@ -214,7 +214,7 @@ and can be started or stopped without affecting the others.</p>
 <!-- 7 -->
 <h2 id="data"><span class="n">7</span>Data, Config &amp; Backup</h2>
 <ul>
-  <li><strong>Storage:</strong> one SQLite file per module in that service's bind-mounted <code>data/</code> folder (e.g. <code>data/hub.db</code> for the hub, <code>Modules/networkMonitor/data/network.db</code>), with WAL mode on. Schema changes use plain numbered SQL migration files run at startup.</li>
+  <li><strong>Storage:</strong> one SQLite file per module in that service's bind-mounted <code>data/</code> folder (e.g. <code>data/hub.db</code> for the hub, <code>modules/networkMonitor/data/network.db</code>), with WAL mode on. Schema changes use plain numbered SQL migration files run at startup.</li>
   <li><strong>Config:</strong> each module has its own <code>.env</code> (git-ignored) plus a committed <code>.env.example</code>. API keys and app passwords live only in <code>.env</code>.</li>
   <li><strong>Common env:</strong> <code>TZ</code>, <code>HUB_URL=http://hub:5000</code>, <code>LOG_LEVEL</code>.</li>
   <li><strong>Backup (v1):</strong> a nightly script runs SQLite <code>.backup</code> on each <code>data/*/*.db</code> into dated archives, keeps 14 days, and copies them to an external target (see Open Items).</li>
@@ -226,7 +226,7 @@ and can be started or stopped without affecting the others.</p>
 <p>These are high-level summaries only. Each module will get its own detailed design section before it is built.</p>
 
 <h3>8.1 Network Monitor <span class="tag">Built</span></h3>
-<p>Full design: <code>Modules/networkMonitor/ARCHITECTURE.md</code>. Goal: replace day-to-day use of the Deco app.</p>
+<p>Full design: <code>modules/networkMonitor/ARCHITECTURE.md</code>. Goal: replace day-to-day use of the Deco app.</p>
 <ul>
   <li><strong>Sources (hybrid):</strong> the Deco X55 local API via <code>tplinkrouterc6u</code>, polled every 30 s with one long-lived session, plus our own ARP scan (ping sweep in dev) every 60 s and internet pings every 30 s.</li>
   <li><strong>v1:</strong>
@@ -271,7 +271,7 @@ and can be started or stopped without affecting the others.</p>
 </ul>
 
 <h3>8.5 MCP Gateway (AI access) <span class="tag">Built</span></h3>
-<p>Full design: <code>Modules/mcpGateway/ARCHITECTURE.md</code>. Lets Claude Desktop and Claude Code on the LAN use module tools through one MCP server at <code>http://&lt;hub&gt;/mcp/rpc</code>. It's a module itself, so stopping it turns all AI access off.</p>
+<p>Full design: <code>modules/mcpGateway/ARCHITECTURE.md</code>. Lets Claude Desktop and Claude Code on the LAN use module tools through one MCP server at <code>http://&lt;hub&gt;/mcp/rpc</code>. It's a module itself, so stopping it turns all AI access off.</p>
 <ul>
   <li><strong>Tool aggregation:</strong> each module declares tools in its contract (<code>/api/tools</code>, one file per tool). The gateway exposes them as <code>&lt;module&gt;__&lt;tool&gt;</code>.</li>
   <li><strong>Client registry:</strong> devices are paired with a one-time code and receive their own key. Each has an owner and per-module grants (<code>none / read / write / protected</code>). Unpaired clients get nothing.</li>
@@ -303,7 +303,7 @@ and can be started or stopped without affecting the others.</p>
 
 <!-- 10 -->
 <h2 id="repo"><span class="n">10</span>Repository Layout</h2>
-<p>The repo root is the hub stack; each module is a folder in <code>Modules/</code>. Each stack is self-contained: its own <code>compose.yaml</code>, <code>.env</code> and <code>data/</code>, plus the required docs <code>README.md</code>, <code>ARCHITECTURE.md</code> and <code>CHANGELOG.md</code>.</p>
+<p>The repo root is the hub stack; each module is a folder in <code>modules/</code>. Each stack is self-contained: its own <code>compose.yaml</code>, <code>.env</code> and <code>data/</code>, plus the required docs <code>README.md</code>, <code>ARCHITECTURE.md</code> and <code>CHANGELOG.md</code>.</p>
 <pre><code>HomeServicesHub/            # repo root = hub stack (start this first)
 ├─ compose.yaml              # proxy + hub; creates the hsh_net network
 ├─ proxy/
@@ -316,7 +316,7 @@ and can be started or stopped without affecting the others.</p>
 │  └─ migrations/
 ├─ data/                     # hub.db, secret_key (git-ignored)
 ├─ README.md                 # overview, run steps, module contract, kit API
-├─ Modules/
+├─ modules/
 │  ├─ networkMonitor/        # BUILT: collector + web UI (see its ARCHITECTURE.md)
 │  ├─ mcpGateway/            # BUILT: AI Access, MCP server for Claude clients
 │  ├─ moduleTemplate/        # BUILT: copy-to-start reference module (tap counter demo)

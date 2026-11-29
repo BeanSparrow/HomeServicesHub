@@ -4,7 +4,7 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 ### Changed
-- 2026-11-28: Folder moved to `Modules/mcpGateway/` (the hub is now the repo root). Doc links and comments updated; compose project, container and data paths inside the folder are unchanged. Run `docker compose down` before moving folders.
+- 2026-11-28: Folder moved to `modules/mcpGateway/` (the hub is now the repo root). Doc links and comments updated; compose project, container and data paths inside the folder are unchanged. Run `docker compose down` before moving folders.
 
 ### Added
 - 2026-11-28: **v0.1 built**:

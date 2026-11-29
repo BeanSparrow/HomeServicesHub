@@ -30,7 +30,7 @@ Open <http://localhost/template/>. The tile appears on the dashboard within abou
 
 ## Creating a new module from this template
 
-1. Copy the folder, e.g. to `Modules/homeInventory`.
+1. Copy the folder, e.g. to `modules/homeInventory`.
 2. In `app/__init__.py`, edit `MANIFEST` (`id`, `name`, `icon`, `color`).
 3. In `compose.yaml`, rename the project (`name:`) and the service (this becomes the internal DNS name).
 4. Replace `migrations/001_init.sql` and the demo routes and templates with your own.

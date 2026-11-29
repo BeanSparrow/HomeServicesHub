@@ -1,7 +1,7 @@
 # Hub (repo root) — Architecture
 
 The entry point, landing dashboard and shared services for Home Services Hub.
-For the system-wide design, see [`docs/FDS.html`](docs/FDS.html). Modules live in [`Modules/`](Modules/).
+For the system-wide design, see [`docs/FDS.html`](docs/FDS.html). Modules live in [`modules/`](modules/).
 
 ## Containers
 
