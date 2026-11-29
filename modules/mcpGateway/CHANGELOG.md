@@ -4,6 +4,7 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 ### Fixed
+- 2026-11-28: When the hub is unreachable (e.g. restarting), the background refresher retries after 5 s instead of 30 s, so the brief *degraded* status clears quickly.
 - 2026-11-28: **Dashboard tile missing / "Degraded".** `/api/health` and `/api/widget` called the hub's `/api/modules`, which polls every module again, including this one, so the two looped until timeouts. Hub-polled endpoints now read the cached state (`Upstream.peek()`), and a background thread refreshes the module list and tool catalog every 30 s (`HSH_UPSTREAM_BACKGROUND=0` turns it off; tests do). The hub request in the refresher waits up to 10 s. Regression test added.
 
 ### Changed

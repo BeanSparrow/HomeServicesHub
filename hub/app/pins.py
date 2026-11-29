@@ -7,7 +7,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import get_db, now_iso
 
-PIN_RE = re.compile(r"^\d{4,6}$")
+PIN_RE = re.compile(r"^\d{4}$")  # exactly 4 digits; the PIN pad (kit/hsh.js PIN_LENGTH) auto-submits at 4
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 LOCK_AFTER_FAILURES = 5
@@ -78,7 +78,7 @@ def _check_fields(name: str, color: str):
 
 def _check_pin(pin: str, pin2: str, exclude_id: int | None = None):
     if not valid_pin(pin):
-        raise PinError("PIN must be 4–6 digits.")
+        raise PinError("PIN must be exactly 4 digits.")
     if pin != pin2:
         raise PinError("PINs do not match.")
     if _match(pin, exclude_id):

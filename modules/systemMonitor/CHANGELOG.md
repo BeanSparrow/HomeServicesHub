@@ -3,6 +3,8 @@
 All notable changes to this service. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+- 2026-11-28: Shown under **Admin → Admin tools** instead of as a dashboard tile (`placement: admin` in `hub/config/modules.yaml`); alerts still reach the dashboard. The overview's back button goes to Admin (`HSH_HOME_URL`, set to `/admin/#tools` in `compose.yaml`).
 
 ## [0.1.0] — 2026-11-28
 ### Added

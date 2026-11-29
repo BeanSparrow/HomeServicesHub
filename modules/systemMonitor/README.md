@@ -21,10 +21,11 @@ The hub entry (`hub/config/modules.yaml`) and route (`proxy/routes/system.caddy`
 
 | Page | What you get |
 |---|---|
+| **Where** | **Admin → Admin tools → System** (no dashboard tile; `placement: admin` in `hub/config/modules.yaml`). Its alerts still show on the dashboard. The page itself isn't PIN-locked; Restart is. |
 | **Overview** (`/system/`) | Every HSH container by stack: status, health, uptime, automatic restarts, CPU, memory, 1 h CPU sparkline. Refreshes every 10 s. |
 | **Container** (tap a row) | **Logs:** last 200–5000 lines, stdout/stderr, level filter (warnings+, errors), text filter, follow (new lines every 2 s; scroll up to pause auto-scroll), wrap, download everything Docker kept. **Health & stats:** 24 h CPU and memory, last health-check results. **Restart** (PIN). |
 
-Dashboard tile: containers running, health, total CPU and memory. Alerts: unhealthy, restart loop, unexpected exit, Docker unreachable.
+Admin tools card: containers running, health, total CPU and memory. Alerts: unhealthy, restart loop, unexpected exit, Docker unreachable.
 
 Restarting the hub's `proxy` or this module's own containers drops the page's connection for a few seconds; the page reloads by itself.
 
@@ -49,6 +50,7 @@ Log lines can include device names and IP addresses; they're only sent to AI dev
 | `HSH_SAMPLE_SECONDS` | `30` | Stats sampling interval |
 | `HSH_SAMPLE_RETENTION_HOURS` | `48` | How long samples are kept |
 | `HSH_PROJECT_PREFIX` | `hsh-` | Compose projects shown (and restartable) |
+| `HSH_HOME_URL` | `/` (compose sets `/admin/#tools`) | Where the overview's back button goes |
 
 ## Tests
 

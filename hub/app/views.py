@@ -21,8 +21,10 @@ def dashboard_data(force: bool = False) -> dict:
     alerts.sort(key=lambda a: order[a["level"]])
     return {
         "generated_at": snap["generated_at"],
+        # Admin-placed modules get no tile, but their alerts still show above.
         "modules": [
-            {k: m[k] for k in ("id", "path", "status", "manifest", "widget")} for m in online
+            {k: m[k] for k in ("id", "path", "status", "manifest", "widget")}
+            for m in online if m["placement"] == "dashboard"
         ],
         "alerts": alerts,
     }

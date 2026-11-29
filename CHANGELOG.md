@@ -4,11 +4,13 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 ### Added
+- 2026-11-28: **Module placement.** `modules.yaml` entries take `placement: dashboard` (default) or `admin`. Admin modules get no dashboard tile; they're listed under a new **Admin tools** section on the Admin page (with their widget stats), and the Modules table marks them *Admin only*. Their alerts still appear on the dashboard. System (`system`) is now `placement: admin`.
 - 2026-11-28: **System (systemMonitor)** registered: `modules.yaml` entry and `proxy/routes/system.caddy` (with the `@tools` block). Kit icon `server`.
 - 2026-11-28: **AI Access (mcpGateway)** registered: a `modules.yaml` entry and `proxy/routes/mcp.caddy`. Kit icon `bot`.
 - 2026-11-28: Module contract gains optional `GET /api/tools` and `POST /api/tools/<name>` for AI tools. `network.caddy` and `template.caddy` block `/api/tools*` from the LAN, so only the gateway (over `hsh_net`) can call them.
 
 ### Changed (breaking)
+- 2026-11-28: **PINs are exactly 4 digits** (were 4–6). The PIN pad (`HSH.requestPin`) shows four dots and submits by itself on the 4th digit; Enter and the check button are no longer needed. The hub rejects other lengths when verifying, creating or changing a PIN. Existing PINs longer than 4 digits would stop working: change them first.
 - 2026-11-28: **Repo layout:** the hub moved from `homeHub/` to the repo root (`compose.yaml`, `hub/`, `proxy/`, `data/`, `.env`), and the modules moved into `modules/` (`modules/networkMonitor`, `modules/mcpGateway`, `modules/moduleTemplate`). Compose project names, the `hsh_net` network, container names and routes are unchanged. Run `docker compose down` in each stack before moving folders. The hub's README merged into the root README, and its `.gitignore` into the root one.
 - 2026-11-28: Project renamed to **Home Services Hub (HSH)**. Every `HHS`/`hhs` identifier is now `HSH`/`hsh`:
   - env vars (`HSH_PORT`, `HSH_HOUSEHOLD_NAME`, `HSH_DATA_DIR`, …)

@@ -95,24 +95,31 @@
   }
 
   /**
-   * PIN pad. onSubmit(pin) must return {ok:true, value?} or {ok:false, error}.
+   * PIN pad. PINs are exactly PIN_LENGTH digits; the pad submits by itself on the last digit.
+   * onSubmit(pin) must return {ok:true, value?} or {ok:false, error}.
    * Resolves with the onSubmit value on success, or null if cancelled.
    */
+  const PIN_LENGTH = 4;  // must match the hub's PIN rule (hub/app/pins.py)
+
   function requestPin({ title = "Enter your PIN", text = "", onSubmit } = {}) {
-    const MAX = 6, MIN = 4;
+    const LEN = PIN_LENGTH;
     return new Promise((resolve) => {
       let pin = "", busy = false, m;
       const dots = el("div", { class: "hsh-pin__dots", "aria-hidden": "true" });
       const msg = el("div", { class: "hsh-pin__msg", role: "alert" });
       const render = () => {
-        dots.replaceChildren(...Array.from({ length: Math.max(MIN, pin.length) }, (_, i) => el("span", { class: i < pin.length ? "on" : "" })));
+        dots.replaceChildren(...Array.from({ length: LEN }, (_, i) => el("span", { class: i < pin.length ? "on" : "" })));
       };
       const finish = (value) => { document.removeEventListener("keydown", onKey); m.close(); resolve(value); };
-      const press = (d) => { if (!busy && pin.length < MAX) { pin += d; msg.textContent = ""; render(); } };
+      const press = (d) => {
+        if (busy || pin.length >= LEN) return;
+        pin += d; msg.textContent = ""; render();
+        if (pin.length === LEN) setTimeout(submit, 120);  // auto-submit; the pause lets the last dot show
+      };
       const back = () => { if (!busy) { pin = pin.slice(0, -1); render(); } };
       const submit = async () => {
         if (busy) return;
-        if (pin.length < MIN) { msg.textContent = `PIN is ${MIN}–${MAX} digits`; return; }
+        if (pin.length !== LEN) { msg.textContent = `PIN is ${LEN} digits`; return; }
         busy = true;
         let result;
         try { result = onSubmit ? await onSubmit(pin) : { ok: true, value: pin }; }

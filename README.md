@@ -75,7 +75,7 @@ The reference module starts the same way (`cd modules\moduleTemplate; docker com
 ## Adding a module
 
 1. Copy `modules/moduleTemplate/` to a new folder in `modules/`, then change `MANIFEST` in `app/__init__.py` and the service name in `compose.yaml`.
-2. Add an entry to `hub/config/modules.yaml` (`id`, internal `url`, public `path`).
+2. Add an entry to `hub/config/modules.yaml` (`id`, internal `url`, public `path`). Add `placement: admin` for a behind-the-scenes module: no dashboard tile, listed under **Admin → Admin tools** instead (its alerts still show on the dashboard).
 3. Copy `proxy/routes/template.caddy` to `proxy/routes/<id>.caddy` and change the path and service name. Keep the `@tools` block, which hides the module's AI tool endpoints from the LAN.
 4. Reload the proxy from the repo root: `docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile`
 5. Run `docker compose up -d --build` in the module folder.
@@ -122,7 +122,7 @@ To protect an action in a module, call `HSH.protectedAction({title, url})` in th
 | `HSH.api(url, {method, body})` | JSON fetch; throws an error with `.status` |
 | `HSH.toast(msg, kind)` | Short status message |
 | `HSH.confirm({title, text, okText, danger})` | Confirmation dialog |
-| `HSH.requestPin({title, onSubmit})` | Touch PIN pad (keyboard also works) |
+| `HSH.requestPin({title, onSubmit})` | Touch PIN pad (keyboard also works). PINs are exactly 4 digits; the pad submits by itself on the 4th. |
 | `HSH.protectedAction(...)` | PIN pad plus POST of `{...body, pin}` |
 | `HSH.autoRefresh(fn, ms)` | Runs `fn` on a timer; pauses while the tab is hidden |
 | `HSH.liveRegion(selector, ms, after)` | Re-fetches the page and swaps in a fresh copy of `selector`. Skips while a dialog is open or the user is typing. |

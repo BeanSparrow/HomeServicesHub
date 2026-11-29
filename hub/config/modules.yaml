@@ -5,6 +5,8 @@
 #   url:     internal address on the hsh_net Docker network (service name + port)
 #   path:    public path routed by Caddy (must match proxy/routes/<id>.caddy)
 #   enabled: false hides the module without removing it
+#   placement: dashboard (default, a tile on the home screen) or admin (no tile; listed under
+#              Admin > Admin tools. Its alerts still appear on the dashboard.)
 modules:
   - id: network
     url: http://network:5000
@@ -20,6 +22,7 @@ modules:
     url: http://system:5000
     path: /system/
     enabled: true
+    placement: admin
 
   # Reference module (modules/moduleTemplate). Disabled: it isn't normally running, and polling a
   # stopped container costs seconds per dashboard refresh (its name fails to resolve slowly).

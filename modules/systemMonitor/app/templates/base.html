@@ -12,7 +12,7 @@
 </head>
 <body>
   <header class="hsh-header">
-    <a class="hsh-btn hsh-btn--ghost hsh-btn--icon" href="{% block back %}/{% endblock %}" aria-label="Back">
+    <a class="hsh-btn hsh-btn--ghost hsh-btn--icon" href="{% block back %}{{ home_url }}{% endblock %}" aria-label="Back">
       <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#arrow-left"/></svg>
     </a>
     <div class="hsh-header__title">

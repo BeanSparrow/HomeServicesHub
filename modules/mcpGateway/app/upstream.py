@@ -94,10 +94,12 @@ class Upstream:
         def loop():
             while True:
                 try:
-                    self.refresh(force=True)
+                    cache = self.refresh(force=True)
                 except Exception:  # never let the refresher die
                     log.exception("background refresh failed")
-                time.sleep(interval)
+                    cache = {"errors": {"hub": "exception"}}
+                # Hub unreachable (e.g. it's restarting): retry soon, so "degraded" clears quickly.
+                time.sleep(min(5, interval) if "hub" in cache.get("errors", {}) else interval)
 
         threading.Thread(target=loop, name="upstream-refresh", daemon=True).start()
 

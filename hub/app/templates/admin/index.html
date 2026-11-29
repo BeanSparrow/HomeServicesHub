@@ -12,6 +12,37 @@
 {% block content %}
 <div class="hsh-stack">
 
+  <!-- Admin tools: modules with placement: admin (no dashboard tile) -->
+  {% set tools = modules|selectattr('placement', 'equalto', 'admin')|selectattr('enabled')|list %}
+  {% if tools %}
+  <section class="hsh-card admin-section" id="tools">
+    <h2>Admin tools</h2>
+    <div class="admin-tools">
+      {% for m in tools %}
+      {% set state = {'ok': 'ok', 'degraded': 'warn', 'down': 'crit'}.get(m.status, '') %}
+      <a class="admin-tool" href="{{ m.path }}" {% if not m.online %}aria-disabled="true"{% endif %}>
+        <span class="admin-tool__icon" style="color: {{ m.manifest.color }}">
+          <svg class="hsh-icon"><use href="/kit/icons.svg#{{ m.manifest.icon }}"/></svg>
+        </span>
+        <span class="admin-tool__main">
+          <span class="admin-tool__name">{{ m.manifest.name }}
+            {% if m.status != 'ok' %}<span class="hsh-badge {{ 'hsh-badge--' ~ state if state }}">{{ {'degraded': 'Degraded', 'down': 'Offline'}.get(m.status, m.status) }}</span>{% endif %}
+          </span>
+          <span class="hsh-muted hsh-small">{{ m.manifest.description }}</span>
+          {% if m.widget and m.widget['items'] %}
+          <span class="admin-tool__stats">
+            {% for it in m.widget['items'] %}
+            <span><span class="hsh-dot {{ 'hsh-dot--' ~ it.state if it.state in ('ok', 'warn', 'crit') }}"></span>{{ it.label }}: {{ it.meta or it.value }}</span>
+            {% endfor %}
+          </span>
+          {% endif %}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <!-- Modules -->
   <section class="hsh-card admin-section" id="modules">
     <h2>Modules</h2>
@@ -22,7 +53,8 @@
       {% for m in modules %}
         {% set state = {'ok': 'ok', 'degraded': 'warn', 'down': 'crit'}.get(m.status, '') %}
         <tr>
-          <td><strong>{{ m.manifest.name }}</strong> <span class="hsh-muted hsh-small">{{ m.id }}</span></td>
+          <td><strong>{{ m.manifest.name }}</strong> <span class="hsh-muted hsh-small">{{ m.id }}</span>
+            {% if m.placement == 'admin' %}<span class="hsh-badge">Admin only</span>{% endif %}</td>
           <td>
             <span class="hsh-badge {{ 'hsh-badge--' ~ state if state else '' }}">
               <span class="hsh-dot {{ 'hsh-dot--' ~ state if state else '' }}"></span>
@@ -59,8 +91,8 @@
           <form class="admin-form" method="post" action="{{ url_for('admin.edit_user', user_id=u.id) }}" autocomplete="off">
             <div class="hsh-field"><label>Name</label><input class="hsh-input" name="name" maxlength="40" required value="{{ u.name }}"></div>
             <div class="hsh-field"><label>Colour</label><input class="hsh-input" name="color" type="color" value="{{ u.color }}"></div>
-            <div class="hsh-field"><label>New PIN (optional)</label><input class="hsh-input" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6"></div>
-            <div class="hsh-field"><label>Confirm new PIN</label><input class="hsh-input" name="pin2" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6"></div>
+            <div class="hsh-field"><label>New PIN (optional)</label><input class="hsh-input" name="pin" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" title="4 digits"></div>
+            <div class="hsh-field"><label>Confirm new PIN</label><input class="hsh-input" name="pin2" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" title="4 digits"></div>
             <button class="hsh-btn hsh-btn--primary" type="submit">Save</button>
           </form>
           {% if users|length > 1 %}
@@ -77,8 +109,8 @@
     <form class="admin-form" method="post" action="{{ url_for('admin.add_user') }}" autocomplete="off">
       <div class="hsh-field"><label for="n-name">Name</label><input class="hsh-input" id="n-name" name="name" maxlength="40" required></div>
       <div class="hsh-field"><label for="n-color">Colour</label><input class="hsh-input" id="n-color" name="color" type="color" value="{{ next_color }}"></div>
-      <div class="hsh-field"><label for="n-pin">PIN (4–6 digits)</label><input class="hsh-input" id="n-pin" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required></div>
-      <div class="hsh-field"><label for="n-pin2">Confirm PIN</label><input class="hsh-input" id="n-pin2" name="pin2" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required></div>
+      <div class="hsh-field"><label for="n-pin">PIN (4 digits)</label><input class="hsh-input" id="n-pin" name="pin" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" title="4 digits" required></div>
+      <div class="hsh-field"><label for="n-pin2">Confirm PIN</label><input class="hsh-input" id="n-pin2" name="pin2" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" title="4 digits" required></div>
       <button class="hsh-btn hsh-btn--primary" type="submit"><svg class="hsh-icon"><use href="/kit/icons.svg#plus"/></svg>Add</button>
     </form>
   </section>

@@ -42,6 +42,7 @@ def create_app() -> Flask:
         DB_PATH=data_dir / "system.db",
         HUB_URL=os.environ.get("HUB_URL", "http://hub:5000").rstrip("/"),
         KIT_URL=os.environ.get("KIT_URL", "/kit").rstrip("/"),
+        HOME_URL=os.environ.get("HSH_HOME_URL", "/"),   # where the overview's back button goes
         DOCKER_URL=os.environ.get("DOCKER_URL", "http://dockerproxy:2375"),
         PREFIX=os.environ.get("HSH_PROJECT_PREFIX", "hsh-"),
         SAMPLE_SECONDS=float(os.environ.get("HSH_SAMPLE_SECONDS", "30")),
@@ -52,7 +53,7 @@ def create_app() -> Flask:
 
     @app.context_processor
     def inject():
-        return {"kit": app.config["KIT_URL"], "module": MANIFEST}
+        return {"kit": app.config["KIT_URL"], "module": MANIFEST, "home_url": app.config["HOME_URL"]}
 
     dev_kit = os.environ.get("HSH_DEV_KIT_DIR")
     if dev_kit:  # local development without Caddy

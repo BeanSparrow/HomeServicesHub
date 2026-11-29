@@ -152,7 +152,7 @@ and can be started or stopped without affecting the others.</p>
   <li>The hub lives at the repo root; each module is a folder in <code>modules/</code>. Each has its own <code>compose.yaml</code>. The hub stack (root) creates the shared Docker network <code>hsh_net</code>, and every module joins it as an <em>external</em> network.</li>
   <li>Start or stop one module from its folder: <code>docker compose up -d</code> / <code>docker compose stop</code>. The hub stack must be running first.</li>
   <li><code>hub/config/modules.yaml</code> lists known modules and their internal URLs. A tile appears only when the module's health check passes. A stopped module drops off the dashboard, and the admin page shows it as <em>offline</em>.</li>
-  <li><strong>Adding a module:</strong> copy <code>modules/moduleTemplate/</code> to a new folder in <code>modules/</code>, edit its manifest, add an entry to <code>modules.yaml</code> and a route file, reload Caddy, then run <code>docker compose up -d --build</code> in the new folder.</li>
+  <li><strong>Adding a module:</strong> copy <code>modules/moduleTemplate/</code> to a new folder in <code>modules/</code>, edit its manifest, add an entry to <code>modules.yaml</code> (with <code>placement: admin</code> for a behind-the-scenes module that's listed under Admin instead of getting a dashboard tile) and a route file, reload Caddy, then run <code>docker compose up -d --build</code> in the new folder.</li>
 </ul>
 
 <!-- 4 -->
@@ -179,7 +179,7 @@ and can be started or stopped without affecting the others.</p>
 <h2 id="identity"><span class="n">5</span>Identity &amp; PIN Model</h2>
 <ul>
   <li><strong>No login.</strong> Anyone on the LAN can view and do everyday actions (add a note, adjust stock).</li>
-  <li><strong>Per-user PINs</strong> (one per household member, 4–6 digits) are stored hashed in the hub. Entering a PIN does two jobs: it <em>authorises</em> a protected action and <em>attributes</em> it to that person.</li>
+  <li><strong>Per-user PINs</strong> (one per household member, exactly 4 digits; the PIN pad submits by itself on the 4th digit) are stored hashed in the hub. Entering a PIN does two jobs: it <em>authorises</em> a protected action and <em>attributes</em> it to that person.</li>
   <li><strong>Protected actions</strong> are declared by each module. Examples: blocking a network device, deleting data, changing integrations, and the admin page.</li>
   <li><strong>Flow:</strong> the module UI opens the shared PIN modal → the browser posts the PIN to the module → the module calls the hub internally at <code>POST http://hub:5000/api/pin/verify</code> → the hub returns <code>{ user }</code> or 401 → the module performs and logs the action with <code>user</code>.</li>
   <li><strong>Optional "who's here" toggle:</strong> the tablet header can remember the last verified user for a short window (e.g. 5 min) to avoid repeated PIN entry.</li>
@@ -288,6 +288,7 @@ and can be started or stopped without affecting the others.</p>
 <h3>8.6 System (containers &amp; logs) <span class="tag">Built</span></h3>
 <p>Full design: <code>modules/systemMonitor/ARCHITECTURE.md</code>. A runtime view of the hub's own Docker containers, grouped by stack (compose project), for when something misbehaves.</p>
 <ul>
+  <li><strong>Placement:</strong> an admin tool. It has no dashboard tile and is opened from <strong>Admin → Admin tools</strong>; its alerts still appear on the dashboard.</li>
   <li><strong>Overview:</strong> every <code>hsh-*</code> container with state, Docker health check, uptime, automatic restarts, CPU, memory and a 1 h CPU sparkline.</li>
   <li><strong>Container page:</strong> live log viewer (tail size, stdout/stderr, level and text filters, follow, download) and 24 h CPU and memory charts with recent health-check results.</li>
   <li><strong>Restart</strong> with a household PIN, audited. No other control.</li>

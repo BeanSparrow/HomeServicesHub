@@ -18,12 +18,12 @@
       <input class="hsh-input" id="color" name="color" type="color" value="{{ form.color }}">
     </div>
     <div class="hsh-field">
-      <label for="pin">PIN (4–6 digits)</label>
-      <input class="hsh-input" id="pin" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required>
+      <label for="pin">PIN (4 digits)</label>
+      <input class="hsh-input" id="pin" name="pin" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" title="4 digits" required>
     </div>
     <div class="hsh-field">
       <label for="pin2">Confirm PIN</label>
-      <input class="hsh-input" id="pin2" name="pin2" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required>
+      <input class="hsh-input" id="pin2" name="pin2" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" title="4 digits" required>
     </div>
     <button class="hsh-btn hsh-btn--primary hsh-btn--lg" type="submit">Create member</button>
   </form>

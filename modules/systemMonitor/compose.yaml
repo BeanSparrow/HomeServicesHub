@@ -12,6 +12,7 @@ services:
         required: false
     environment:
       DOCKER_URL: http://dockerproxy:2375
+      HSH_HOME_URL: /admin/#tools   # placement: admin in hub/config/modules.yaml, so "back" goes to Admin
     volumes:
       - ./data:/data
     depends_on:

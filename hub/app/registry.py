@@ -54,6 +54,8 @@ def load_modules(path) -> list[dict]:
             "url": str(entry["url"]).rstrip("/"),
             "path": path_,
             "enabled": entry.get("enabled", True) is not False,
+            # "dashboard" (tile on the home screen) or "admin" (listed under Admin > Admin tools only)
+            "placement": "admin" if entry.get("placement") == "admin" else "dashboard",
         })
     return modules
 
@@ -126,7 +128,7 @@ def _get(session, url, timeout):
 def poll_module(mod: dict, timeout: float) -> dict:
     result = {
         "id": mod["id"], "path": mod["path"], "url": mod["url"], "enabled": mod["enabled"],
-        "status": "down", "detail": "", "online": False,
+        "placement": mod["placement"], "status": "down", "detail": "", "online": False,
         "manifest": _clean_manifest({}, mod["id"]), "widget": None, "alerts": [],
     }
     if not mod["enabled"]:
@@ -175,7 +177,7 @@ def snapshot(modules_file, ttl: float, timeout: float, force: bool = False) -> d
         else:
             results.append({
                 "id": m["id"], "path": m["path"], "url": m["url"], "enabled": m["enabled"],
-                "status": "down", "detail": "Timeout", "online": False,
+                "placement": m["placement"], "status": "down", "detail": "Timeout", "online": False,
                 "manifest": _clean_manifest({}, m["id"]), "widget": None, "alerts": [],
             })
     data = {"generated_at": time.time(), "modules": results}
