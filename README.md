@@ -93,7 +93,7 @@ Run these from the repo root. Service names: `network` and `network-collector`, 
 
 ### Light and dark
 
-The button in the dashboard's top bar switches between **Auto** (follows the device), **Light** and **Dark**. Each device remembers its own choice, and it applies to every module. The Reading Nook's lamp, once used, has its own setting.
+The button in the dashboard's top bar switches between **Auto** (follows the device), **Light** and **Dark**. Each device remembers its own choice, and it applies to every module. The Reading Nook's lamp, once used, has its own setting. While a [wallpaper](#wallpapers) is showing, the dashboard and the pages that share it stay dark.
 
 ### Moving from separate stacks
 
@@ -162,6 +162,11 @@ To protect an action in a module, call `HSH.protectedAction({title, url})` in th
 | `HSH.theme.get()`, `HSH.theme.set(mode)` | From `/kit/theme.js`: `auto`, `light` or `dark` for this device. Every page loads this script in `<head>`, before `hsh.css` and without `defer`. For a module's own dark colors, use `:root:where([data-theme="dark"]) { … }`, not `prefers-color-scheme`. |
 | `HSH.icon(name)` | Icon element from `icons.svg` |
 | `data-hsh-clock="time\|date"` | Live clock text |
+| `HSH.wallpaper.openPicker()` | From `/kit/hsh-wallpaper.js` (loaded by `hsh.js`): the wallpaper picker. Each device keeps its own choice; with a wallpaper, surfaces become dark glass on every page without its own scene. |
+
+### Wallpapers
+
+Each wallpaper is **one file** in `hub/kit/wallpapers/<id>.js`; adding a file adds a choice in the picker (dashboard → wallpaper button). A file calls `HSH.wallpaper.register({id, name, description, animated, init?, draw})`; see the header of `hub/kit/hsh-wallpaper.js`. The manager handles sizing, a 30 fps cap, pausing in hidden tabs and reduced motion. Built in: **Geometric** (animated neon fractal whirls on black) and **Midnight** (still). The household default for devices that haven't chosen is `HSH_WALLPAPER` / `HSH_PANEL_TRANSPARENCY` in the root `.env`. While a wallpaper is showing, the page uses the dark colors whatever the light/dark choice is. A page that paints its own scene opts out with `<html data-scene="own">` (The Reading Nook and Our Life do).
 
 ## Local hub run without Docker (optional)
 

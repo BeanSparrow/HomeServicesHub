@@ -202,6 +202,7 @@ and can be started or stopped without affecting the others.</p>
   <li><code>hsh.css</code>: design tokens (colour, spacing, type), light/dark themes, grid, cards, buttons, forms, lists, badges.</li>
   <li><code>theme.js</code>: Auto, Light or Dark, chosen on the dashboard, remembered per device and shared by every module.</li>
   <li><code>hsh.js</code>: PIN modal, toasts, confirm dialogs, auto-refresh helper, fetch wrapper.</li>
+  <li><strong>Wallpapers</strong> (<code>hsh-wallpaper.js</code>, loaded by <code>hsh.js</code>): each device picks a background from the dashboard's wallpaper button (no PIN; saved in that browser). With a wallpaper, the header, cards and tiles become dark glass (panel transparency adjustable, default 40%), and the page stays dark whatever the light/dark choice is. Modules that paint their own scene (The Reading Nook, Our Life) opt out with <code>&lt;html data-scene="own"&gt;</code>; dialogs and the log viewer stay solid. Each wallpaper is one file in <code>kit/wallpapers/</code> (animated ones are capped at 30 fps, pause in hidden tabs, and show a still frame when the device asks for reduced motion). The household default for new devices is <code>HSH_WALLPAPER</code> in the hub's <code>.env</code>.</li>
   <li><code>base.html</code> pattern: a fixed header with a large <em>Home</em> button, the module title, and clock/status.</li>
 </ul>
 <h3>Touch rules</h3>
@@ -348,7 +349,7 @@ and can be started or stopped without affecting the others.</p>
 │  └─ routes/&lt;id&gt;.caddy      # one route file per module
 ├─ hub/
 │  ├─ app/                   # Flask: dashboard, registry, PIN API, admin
-│  ├─ kit/                   # shared UI kit: hsh.css, hsh.js, icons.svg
+│  ├─ kit/                   # shared UI kit: hsh.css, hsh.js, icons.svg, wallpapers/
 │  ├─ config/modules.yaml    # known modules + internal URLs
 │  └─ migrations/
 ├─ data/                     # hub.db, secret_key (git-ignored)

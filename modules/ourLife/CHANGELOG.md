@@ -4,6 +4,7 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 ### Changed
+- 2026-12-23: Keeps its own scene when the device has a wallpaper (`<html data-scene="own">`).
 - 2026-12-23: Follows the Auto / Light / Dark choice made on the dashboard (loads the kit's `theme.js`). Version 0.1.1.
 - 2026-12-23: Started by the root `compose.yaml`, which includes this module's. Its Compose project is now `hsh-hub`; settings and data stay in this folder. Containers from the old project must be removed once (see the root README, *Moving from separate stacks*).
 

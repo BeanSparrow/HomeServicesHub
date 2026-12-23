@@ -84,7 +84,10 @@
   themeBtn.addEventListener("click", () => {
     HSH.theme.set(THEMES[HSH.theme.get()][1]);
     showTheme();
-    toast(HSH.theme.get() === "auto" ? "Auto: follows this device" : THEMES[HSH.theme.get()][0]);
+    const name = HSH.theme.get() === "auto" ? "Auto: follows this device" : THEMES[HSH.theme.get()][0];
+    // A wallpaper is always dark glass, so say why nothing changed here.
+    const held = document.documentElement.classList.contains("hsh-wall") && HSH.theme.get() !== "dark";
+    toast(held ? `${name}. Shows here once the wallpaper is Plain` : name);
   });
   addEventListener("storage", showTheme);
   showTheme();
@@ -92,5 +95,11 @@
   document.getElementById("refresh").addEventListener("click", async () => {
     try { await refresh(true); toast("Updated"); }
     catch (e) { toast("Hub unreachable", "crit"); }
+  });
+
+  // Wallpaper picker (per device). hsh-wallpaper.js loads after the page, so check at click time.
+  document.getElementById("wallpaper").addEventListener("click", () => {
+    if (window.HSH.wallpaper) window.HSH.wallpaper.openPicker();
+    else toast("Wallpapers are still loading, try again", "crit");
   });
 })();

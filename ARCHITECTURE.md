@@ -32,10 +32,10 @@ Module ──► hub:5000/api/internal/pin/verify | /audit | /users   (internal 
 | `registry.py` | Reads `modules.yaml`, polls modules in parallel (2 s request timeout, one deadline of timeout + 1 s per round so slow DNS for a stopped module can't stall it, 10 s cache), and sanitises everything modules return. Each module's `placement` (`dashboard` or `admin`) decides whether it gets a dashboard tile or an entry under Admin → Admin tools; alerts from both show on the dashboard. `admin_info()` reads each online module's optional `/api/admin` when the Admin page opens. |
 | `pins.py` | Member CRUD, PIN hashing (werkzeug scrypt), PINs exactly 4 digits and unique, lockout (5 failures → 60 s per client) |
 | `views.py` | Dashboard page, `dashboard_data()`, PWA manifest |
-| `api.py` | Public `/api/*` and internal `/api/internal/*` endpoints |
+| `api.py` | Public `/api/*` (incl. `/api/appearance`: wallpaper list + household default) and internal `/api/internal/*` endpoints |
 | `admin.py` | Setup, unlock, lock, members, storage, activity log. Admin sessions use a 10-minute sliding window. |
 | `templates/`, `static/` | Hub-only pages and dashboard JS/CSS |
-| `../kit/` | Shared UI kit (`hsh.css`, `hsh.js`, `theme.js`, `icons.svg`, `app-icon.svg`) |
+| `../kit/` | Shared UI kit (`hsh.css`, `hsh.js`, `theme.js`, `hsh-chart.js`, `hsh-wallpaper.js`, `wallpapers/` one file per wallpaper, `icons.svg`, `app-icon.svg`) |
 
 ## Data
 

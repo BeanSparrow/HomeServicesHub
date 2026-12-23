@@ -20,6 +20,10 @@
   .hub-clock__date { font-size: 11px; white-space: nowrap; }
   .hub-header .hsh-header__right { gap: 0; }
 }
+@media (max-width: 460px) {                      /* narrow phone: room for four full-size buttons */
+  .hub-header { padding: 0 12px; }
+  .hub-brand { display: none; }
+}
 
 /* ---------- Tiles ---------- */
 .hub-grid {

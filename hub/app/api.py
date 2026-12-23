@@ -4,12 +4,15 @@ Public (through the proxy):
   GET  /api/health       hub health (Docker healthcheck)
   GET  /api/dashboard    dashboard data (online modules, widgets, alerts)
   GET  /api/modules      all registered modules incl. offline (admin/debug)
+  GET  /api/appearance   wallpapers in kit/wallpapers/ and the household default look
 
 Internal (blocked by Caddy; modules call http://hub:5000 directly):
   POST /api/internal/pin/verify   {pin, client?, module?, action?} -> {user} | 401 | 429
   POST /api/internal/audit        {user, module, action, detail?} -> 201
   GET  /api/internal/users        [{id, name, color}]
 """
+import re
+
 from flask import Blueprint, current_app, jsonify, request
 
 from . import pins, registry
@@ -17,6 +20,7 @@ from .db import audit
 from .views import dashboard_data
 
 bp = Blueprint("api", __name__, url_prefix="/api")
+WALLPAPER_ID = re.compile(r"^[a-z0-9-]{1,32}$")
 
 
 @bp.get("/health")
@@ -34,6 +38,16 @@ def modules():
     cfg = current_app.config
     snap = registry.snapshot(cfg["MODULES_FILE"], cfg["REGISTRY_TTL_SECONDS"], cfg["MODULE_TIMEOUT_SECONDS"])
     return jsonify(snap["modules"])
+
+
+@bp.get("/appearance")
+def appearance():
+    """Wallpapers are one file each in kit/wallpapers/<id>.js; adding a file adds a choice."""
+    cfg = current_app.config
+    ids = sorted(p.stem for p in (cfg["KIT_DIR"] / "wallpapers").glob("*.js") if WALLPAPER_ID.match(p.stem))
+    default = cfg["DEFAULT_WALLPAPER"] if cfg["DEFAULT_WALLPAPER"] in ids else "plain"
+    transparency = min(max(cfg["DEFAULT_PANEL_TRANSPARENCY"], 10), 85)
+    return jsonify(wallpapers=ids, default={"wallpaper": default, "opacity": round(1 - transparency / 100, 2)})
 
 
 # ---------- internal ----------

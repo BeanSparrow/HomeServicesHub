@@ -277,3 +277,60 @@ input[type="color"].hsh-input { padding: 4px; width: var(--hsh-tap); }
   animation: hsh-fade .15s ease;
 }
 .hsh-toast--crit { background: var(--hsh-crit); color: #fff; }
+
+/* ---------- Wallpaper mode ----------
+   html.hsh-wall is set by theme.js when this device has a wallpaper. Surfaces turn into
+   dark glass: --hsh-panel-alpha is the panel opacity (0.6 = 40% transparent, set in the wallpaper picker).
+   Everything that uses --hsh-surface (cards, tiles, tabs, buttons, inputs) follows automatically;
+   dialogs and toasts stay solid so they're always readable. */
+canvas.hsh-wallpaper {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: -1; pointer-events: none; display: block;
+}
+html.hsh-wall {
+  color-scheme: dark;
+  --hsh-panel-alpha: .6;
+  --hsh-glass: rgb(6 8 7 / var(--hsh-panel-alpha));
+  --hsh-bg: #000;
+  --hsh-surface: var(--hsh-glass);
+  --hsh-surface-2: rgb(255 255 255 / .08);
+  --hsh-ink: #eef1ef;
+  --hsh-muted: #aab2ae;
+  --hsh-line: rgb(255 255 255 / .13);
+  --hsh-accent: #6cc3a7;
+  --hsh-accent-ink: #0f1a16;
+  --hsh-accent-soft: rgb(108 195 167 / .16);
+  --hsh-ok: #5fca8b;
+  --hsh-warn: #e6ad4c;
+  --hsh-crit: #ef7468;
+  --hsh-off: #6a716d;
+  --hsh-warn-soft: rgb(230 173 76 / .18);
+  --hsh-crit-soft: rgb(239 116 104 / .2);
+  --hsh-shadow: none;
+}
+html.hsh-wall body { background: #000; }
+html.hsh-wall .hsh-header { background: var(--hsh-glass); backdrop-filter: none; border-bottom-color: var(--hsh-line); }
+html.hsh-wall .hsh-alert { background: linear-gradient(var(--hsh-accent-soft) 0 0), var(--hsh-glass); }
+html.hsh-wall .hsh-alert--warn { background: linear-gradient(var(--hsh-warn-soft) 0 0), var(--hsh-glass); }
+html.hsh-wall .hsh-alert--crit { background: linear-gradient(var(--hsh-crit-soft) 0 0), var(--hsh-glass); }
+html.hsh-wall .hsh-modal { background: #161918; }
+html.hsh-wall .hsh-backdrop { background: rgb(0 0 0 / .6); }
+html.hsh-wall .hsh-toast { background: #eef1ef; color: #111; }
+
+/* ---------- Wallpaper picker ---------- */
+.hsh-modal.hsh-wp-picker { width: min(720px, 100%); max-height: calc(100dvh - 32px); overflow: auto; }
+.hsh-wp-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin: 16px 0; }
+.hsh-wp-option {
+  display: flex; flex-direction: column; gap: 4px; padding: 8px; text-align: left; cursor: pointer;
+  border: 2px solid var(--hsh-line); border-radius: var(--hsh-radius-sm);
+  background: transparent; color: var(--hsh-ink); font: inherit;
+}
+.hsh-wp-option[aria-pressed="true"] { border-color: var(--hsh-accent); }
+.hsh-wp-option:focus-visible { outline: 3px solid color-mix(in srgb, var(--hsh-accent) 45%, transparent); outline-offset: 2px; }
+.hsh-wp-preview { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 6px; background: #000; }
+.hsh-wp-preview--plain { background: linear-gradient(135deg, #f3f4f2 50%, #121413 50%); }
+.hsh-wp-option__name { font-weight: 650; margin-top: 4px; }
+.hsh-wp-option__desc { font-size: 13px; color: var(--hsh-muted); }
+.hsh-wp-slider { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-weight: 600; }
+.hsh-wp-slider__input { flex: 1; min-width: 180px; height: 44px; accent-color: var(--hsh-accent); }
+.hsh-wp-slider__value { font-variant-numeric: tabular-nums; min-width: 3.5ch; text-align: right; color: var(--hsh-muted); }

@@ -29,4 +29,7 @@ def load_config() -> dict:
         "ADMIN_SESSION_MINUTES": int(os.environ.get("HSH_ADMIN_SESSION_MINUTES", "10")),
         "REGISTRY_TTL_SECONDS": int(os.environ.get("HSH_REGISTRY_TTL_SECONDS", "10")),
         "MODULE_TIMEOUT_SECONDS": float(os.environ.get("HSH_MODULE_TIMEOUT_SECONDS", "2")),
+        # Household default look for devices that haven't picked their own (picker on the dashboard).
+        "DEFAULT_WALLPAPER": os.environ.get("HSH_WALLPAPER", "plain").strip() or "plain",
+        "DEFAULT_PANEL_TRANSPARENCY": int(os.environ.get("HSH_PANEL_TRANSPARENCY", "40")),
     }

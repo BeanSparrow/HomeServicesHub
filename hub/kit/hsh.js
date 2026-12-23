@@ -1,12 +1,18 @@
 /* ==========================================================================
    Home Services Hub — shared UI kit (served by the hub at /kit/hsh.js)
    Exposes window.HSH: api, toast, confirm, requestPin, protectedAction,
-   icon, autoRefresh, startClock.
+   icon, autoRefresh, startClock, modal. Also loads hsh-wallpaper.js (HSH.wallpaper).
    ========================================================================== */
 (function () {
   "use strict";
 
   const KIT = (document.currentScript && document.currentScript.src.replace(/\/hsh\.js.*$/, "")) || "/kit";
+
+  // Wallpapers (theme.js already set the glass look before first paint). Pages with their own scene, and pages
+  // that don't load theme.js, do without.
+  if (window.HSH && window.HSH.theme && document.documentElement.dataset.scene !== "own") {
+    document.head.append(Object.assign(document.createElement("script"), { src: KIT + "/hsh-wallpaper.js" }));
+  }
 
   function el(tag, attrs, children) {
     const node = document.createElement(tag);
@@ -229,6 +235,6 @@
   }
 
   window.HSH = Object.assign(window.HSH || {},
-    { el, icon, api, toast, confirm, requestPin, protectedAction, autoRefresh, liveRegion, startClock });
+    { el, icon, api, toast, confirm, requestPin, protectedAction, autoRefresh, liveRegion, startClock, modal: openModal, KIT });
   document.addEventListener("DOMContentLoaded", startClock);
 })();
