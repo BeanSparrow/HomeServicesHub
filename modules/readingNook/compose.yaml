@@ -1,0 +1,23 @@
+# Reading Nook. Requires the hub stack (repo root) to be running first,
+# because it joins the shared "hsh_net" network the hub creates.
+# Start:  docker compose up -d --build
+name: hsh-nook
+
+services:
+  nook:                      # internal DNS name; must match hub/config/modules.yaml (repo root) + proxy route
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/data         # nook.db + covers/
+    networks:
+      - hsh_net
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+networks:
+  hsh_net:
+    external: true

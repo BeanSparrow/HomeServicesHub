@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Sort your books{% endblock %}
+{% block heading %}Sort your books{% endblock %}
+{% block back %}{{ url_for('nook.index') }}{% endblock %}
+{% block back_label %}Back to the shelf{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='sort.js') }}?v={{ module.version }}" defer></script>{% endblock %}
+{% block content %}
+<section class="sorter" id="sorter" aria-live="polite"></section>
+<section class="row sorted" aria-label="Books you've read">
+  <div class="row__books" id="sorted"></div>
+  <div class="board"></div>
+</section>
+<script type="application/json" id="pile-data">{{ pile|tojson }}</script>
+{% endblock %}

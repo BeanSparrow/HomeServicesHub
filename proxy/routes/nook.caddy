@@ -1,0 +1,12 @@
+# readingNook: /nook/  ->  container "nook" port 5000.
+redir /nook /nook/ 308
+
+handle_path /nook/* {
+	# Module tool endpoints are for the MCP gateway only (it calls nook:5000 directly).
+	@tools path /api/tools /api/tools/*
+	respond @tools "Not found" 404
+
+	reverse_proxy nook:5000 {
+		header_up X-Forwarded-Prefix /nook
+	}
+}

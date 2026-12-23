@@ -24,6 +24,11 @@ modules:
     enabled: true
     placement: admin
 
+  - id: nook
+    url: http://nook:5000
+    path: /nook/
+    enabled: true
+
   # Reference module (modules/moduleTemplate). Disabled: it isn't normally running, and polling a
   # stopped container costs seconds per dashboard refresh (its name fails to resolve slowly).
   # Set to true while you run it.

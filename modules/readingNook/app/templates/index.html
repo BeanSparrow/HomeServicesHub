@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block scripts %}<script src="{{ url_for('static', filename='shelf.js') }}?v={{ module.version }}" defer></script>{% endblock %}
+{% block content %}
+<section class="stand" aria-label="Reading now and up next">
+  <div class="stand__items">
+    <div class="wall">
+      <p class="tally" id="tally"></p>
+      <a class="wall__link" href="{{ url_for('nook.next_read') }}">Find your next read</a>
+      {% if to_sort %}<br><a class="wall__link" href="{{ url_for('nook.sort_page') }}">Sort {{ to_sort }} book{{ '' if to_sort == 1 else 's' }} from your Nook</a>{% endif %}
+    </div>
+    <div class="now" id="now"></div>
+    <div class="pile" id="pile"></div>
+    <button class="lamp" id="lamp" type="button" aria-label="Reading lamp">
+      <svg viewBox="0 0 120 230" aria-hidden="true">
+        <linearGradient id="lamplight" x2="0" y2="1"><stop stop-color="#ffd48c" stop-opacity=".5"/><stop offset="1" stop-color="#ffd48c" stop-opacity="0"/></linearGradient>
+        <path class="lamp__glow" d="M22 84 L98 84 L118 226 L2 226 Z"/>
+        <path class="lamp__stem" d="M60 80 V214"/>
+        <path class="lamp__base" d="M34 226 q0 -12 12 -12 h28 q12 0 12 12 z"/>
+        <path class="lamp__shade" d="M38 14 h44 l20 70 H18 z"/>
+        <path class="lamp__cord" d="M74 84 v26"/><circle class="lamp__pull" cx="74" cy="114" r="4"/>
+      </svg>
+    </button>
+  </div>
+  <div class="board"></div>
+</section>
+<p class="arrange" id="arrange"></p>
+<section class="shelves" id="shelves" aria-label="Bookshelf"></section>
+{% endblock %}

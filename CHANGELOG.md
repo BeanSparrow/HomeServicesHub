@@ -4,6 +4,7 @@ All notable changes to this service. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 ### Added
+- 2026-12-23: **The Reading Nook (readingNook)** registered: `modules.yaml` entry (`nook`) and `proxy/routes/nook.caddy` (with the `@tools` block). Kit icon `book`.
 - 2026-11-28: **Module placement.** `modules.yaml` entries take `placement: dashboard` (default) or `admin`. Admin modules get no dashboard tile; they're listed under a new **Admin tools** section on the Admin page (with their widget stats), and the Modules table marks them *Admin only*. Their alerts still appear on the dashboard. System (`system`) is now `placement: admin`.
 - 2026-11-28: **System (systemMonitor)** registered: `modules.yaml` entry and `proxy/routes/system.caddy` (with the `@tools` block). Kit icon `server`.
 - 2026-11-28: **AI Access (mcpGateway)** registered: a `modules.yaml` entry and `proxy/routes/mcp.caddy`. Kit icon `bot`.

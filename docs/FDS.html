@@ -296,7 +296,19 @@ and can be started or stopped without affecting the others.</p>
   <li><strong>Alerts</strong> on the dashboard for unhealthy containers, restart loops, unexpected exits and Docker being unreachable. Read-only AI tools for status and logs.</li>
 </ul>
 
-<h3>8.7 Future modules</h3>
+<h3>8.7 Reading Nook <span class="tag">Built</span></h3>
+<p>Full design: <code>modules/readingNook/ARCHITECTURE.md</code>. A bookshelf of everything read, being read and up next.</p>
+<ul>
+  <li><strong>Shelf:</strong> books as spines or covers, arranged by date read, title, author, date published, stars, length or color.</li>
+  <li><strong>Each book:</strong> started and finished dates (a day, a month or just a year), half-star rating, review and cover.</li>
+  <li><strong>Lookup and cover art</strong> from Open Library (free, no key); own pictures can be uploaded.</li>
+  <li><strong>Sort your books:</strong> books found on an e-reader wait on a separate pile and are sorted one cover at a time; nothing counts until then.</li>
+  <li><strong>Find your next read:</strong> links to recommendation sites and similar-author maps.</li>
+  <li><strong>Book requests</strong> go to a Discord channel through a webhook, and show on the dashboard until the book is loaded.</li>
+  <li>No protected actions: removing a book can be undone. Widget: <code>list</code> with the current book and this year's count.</li>
+</ul>
+
+<h3>8.8 Future modules</h3>
 <p>Ideas only, none committed: meal planning, chores, maintenance and warranty tracker, energy and utilities, cameras. Each future module must implement §4.</p>
 
 <!-- 9 -->
@@ -331,6 +343,7 @@ and can be started or stopped without affecting the others.</p>
 │  ├─ networkMonitor/        # BUILT: collector + web UI (see its ARCHITECTURE.md)
 │  ├─ mcpGateway/            # BUILT: AI Access, MCP server for Claude clients
 │  ├─ systemMonitor/         # BUILT: System, container health, stats and live logs
+│  ├─ readingNook/           # BUILT: bookshelf, reviews, book requests to Discord
 │  ├─ moduleTemplate/        # BUILT: copy-to-start reference module (tap counter demo)
 │  ├─ homeInventory/         # later
 │  ├─ calendar/              # later

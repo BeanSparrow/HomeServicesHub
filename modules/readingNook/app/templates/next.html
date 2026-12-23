@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Find your next read{% endblock %}
+{% block heading %}Find your next read{% endblock %}
+{% block back %}{{ url_for('nook.index') }}{% endblock %}
+{% block back_label %}Back to the shelf{% endblock %}
+{% block content %}
+<section class="stand stand--next">
+  <div class="places">
+    {% for p in places %}
+    <a class="place" href="{{ p.url }}" target="_blank" rel="noopener noreferrer"
+       style="--c:{{ p.spine }};--i:{{ p.ink }};--a:{{ p.accent }}">
+      <span class="cover cover--drawn"><span class="cover__title">{{ p.name }}</span><span class="cover__author">{{ p.how }}</span></span>
+      <span class="place__talker">{{ p.about }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% if authors %}
+<section class="nearby">
+  <h2>Who writes like your favorites?</h2>
+  <p>Tap an author to see a map of similar ones.</p>
+  <div class="nearby__names">
+    {% for a in authors %}<a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.name }}</a>{% endfor %}
+  </div>
+</section>
+{% endif %}
+<section class="nearby">
+  <h2>Found one?</h2>
+  <p>Look it up to add it to the pile, or ask for it and it will be loaded for you.</p>
+  <button class="pill pill--strong" type="button" id="found">Look up a book</button>
+</section>
+<script>document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("found").addEventListener("click", () => Nook.find());
+});</script>
+{% endblock %}
