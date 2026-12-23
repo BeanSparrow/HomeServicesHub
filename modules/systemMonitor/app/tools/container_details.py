@@ -9,7 +9,7 @@ TOOL = {
     "description": (
         "Details for one Home Services Hub container: image, state, start time, exit code, out-of-memory flag, "
         "restart policy and count, the last health-check results (with their output), and CPU / memory average "
-        "and peak over the last hour and 24 hours. `container` is the full name (e.g. hsh-network-network-1) "
+        "and peak over the last hour and 24 hours. `container` is the full name (e.g. hsh-hub-network-1) "
         "or a unique service name (e.g. network)."
     ),
     "tier": "read",

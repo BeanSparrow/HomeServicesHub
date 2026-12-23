@@ -72,6 +72,23 @@
   render(JSON.parse(document.getElementById("initial-data").textContent));
   autoRefresh(() => refresh(false), REFRESH_MS);
 
+  // Auto (this device's own setting), light, dark, and round again. Remembered on this device, for every module.
+  const themeBtn = document.getElementById("theme");
+  const THEMES = { auto: ["Auto", "light"], light: ["Light", "dark"], dark: ["Dark", "auto"] };
+  function showTheme() {
+    const mode = HSH.theme.get();
+    themeBtn.replaceChildren(icon({ auto: "auto", light: "sun", dark: "moon" }[mode]));
+    themeBtn.setAttribute("aria-label", `Light or dark: ${THEMES[mode][0]}`);
+    themeBtn.title = `Light or dark: ${THEMES[mode][0]}`;
+  }
+  themeBtn.addEventListener("click", () => {
+    HSH.theme.set(THEMES[HSH.theme.get()][1]);
+    showTheme();
+    toast(HSH.theme.get() === "auto" ? "Auto: follows this device" : THEMES[HSH.theme.get()][0]);
+  });
+  addEventListener("storage", showTheme);
+  showTheme();
+
   document.getElementById("refresh").addEventListener("click", async () => {
     try { await refresh(true); toast("Updated"); }
     catch (e) { toast("Hub unreachable", "crit"); }

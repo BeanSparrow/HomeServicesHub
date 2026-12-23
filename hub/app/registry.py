@@ -5,6 +5,8 @@ Contract (every module, internal port 5000):
   GET /api/manifest  {id, name, icon, color, version, description, has_widget}
   GET /api/widget    {type: stat|list|status, ...}
   GET /api/alerts    [{level: info|warn|crit, text, link}]
+  GET /api/admin     optional, read only when the Admin page opens:
+                     {storage: {used, free, total, note}, links: [{text, path}]}
 """
 import logging
 import re
@@ -123,6 +125,31 @@ def _get(session, url, timeout):
     r = session.get(url, timeout=timeout)
     r.raise_for_status()
     return r.json()
+
+
+def _clean_admin(info, mod) -> dict:
+    """{storage: {used, free, total, note} | None, links: [{text, url}]}"""
+    info = info if isinstance(info, dict) else {}
+    raw, storage = info.get("storage"), None
+    if isinstance(raw, dict) and all(isinstance(raw.get(k), (int, float)) and raw[k] >= 0 for k in ("used", "free", "total")):
+        storage = {"used": raw["used"], "free": raw["free"], "total": raw["total"], "note": _s(raw.get("note"), 160)}
+    links = []
+    for link in (info.get("links") if isinstance(info.get("links"), list) else [])[:5]:
+        path = _s(link.get("path"), 200) if isinstance(link, dict) else ""
+        if path and link.get("text") and "://" not in path:
+            links.append({"text": _s(link["text"], 60), "url": mod["path"] + path.lstrip("./")})   # always inside the module
+    return {"storage": storage, "links": links}
+
+
+def admin_info(modules: list[dict], timeout: float) -> dict[str, dict]:
+    """What online modules report for the Admin page, by module id. Most have no /api/admin; they are left out."""
+    def ask(mod):
+        with requests.Session() as s:
+            return _clean_admin(_get(s, f"{mod['url']}/api/admin", timeout), mod)
+
+    futures = {m["id"]: _pool.submit(ask, m) for m in modules if m["online"]}
+    wait(futures.values(), timeout=timeout + 1)
+    return {mid: f.result() for mid, f in futures.items() if f.done() and f.exception() is None}
 
 
 def poll_module(mod: dict, timeout: float) -> dict:

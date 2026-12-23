@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block back %}/{% endblock %}
+{% block back_label %}Back to home{% endblock %}
+{% block content %}
+<section class="hello" id="hello" data-next="{{ next }}">
+  <div class="volume volume--big" style="--cloth:{{ module.color }}"><span class="volume__title">{{ module.name }}</span></div>
+  <button class="big" type="button" id="hello-pin">Open with your PIN</button>
+  <label class="hello__keep"><input type="checkbox" id="hello-keep"> <span>Remember me on this device</span></label>
+</section>
+{% endblock %}

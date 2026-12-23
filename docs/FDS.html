@@ -143,16 +143,16 @@ and can be started or stopped without affecting the others.</p>
 <table>
   <tr><th style="width:22%">Component</th><th>Responsibility</th></tr>
   <tr><td><strong>Caddy</strong></td><td>Single entry point on port 80. Routes paths to containers using <code>handle_path</code>, which strips the prefix and sets <code>X-Forwarded-Prefix</code>. Each module has a route file in <code>proxy/routes/&lt;id&gt;.caddy</code> (repo root), and the Caddyfile pulls them in with <code>import routes/*.caddy</code>. Requests to <code>/api/internal/*</code> are blocked so they can't be reached from the LAN.</td></tr>
-  <tr><td><strong>Hub</strong></td><td>Landing dashboard, module registry, shared UI kit (<code>/kit/</code>), household PIN service, and the admin page (module status, users/PINs).</td></tr>
+  <tr><td><strong>Hub</strong></td><td>Landing dashboard, module registry, shared UI kit (<code>/kit/</code>), household PIN service, and the admin page (module status, storage, users/PINs).</td></tr>
   <tr><td><strong>Modules</strong></td><td>Independent Flask apps (gunicorn) that implement the Module Contract. They use <code>werkzeug ProxyFix(x_prefix=1)</code> so <code>url_for</code> works behind their path prefix.</td></tr>
 </table>
 
 <h3>Module lifecycle</h3>
 <ul>
-  <li>The hub lives at the repo root; each module is a folder in <code>modules/</code>. Each has its own <code>compose.yaml</code>. The hub stack (root) creates the shared Docker network <code>hsh_net</code>, and every module joins it as an <em>external</em> network.</li>
-  <li>Start or stop one module from its folder: <code>docker compose up -d</code> / <code>docker compose stop</code>. The hub stack must be running first.</li>
+  <li>The hub lives at the repo root; each module is a folder in <code>modules/</code>. Each has its own <code>compose.yaml</code>, <code>.env</code> and <code>data/</code>. The root <code>compose.yaml</code> <strong>includes</strong> the modules' files, so everything is one Compose project (<code>hsh-hub</code>) on one Docker network (<code>hsh_net</code>).</li>
+  <li>From the root, <code>docker compose up -d --build</code> starts everything; add a service name (e.g. <code>nook</code>) to start or update one module, and use <code>docker compose stop &lt;name&gt;</code> to stop one.</li>
   <li><code>hub/config/modules.yaml</code> lists known modules and their internal URLs. A tile appears only when the module's health check passes. A stopped module drops off the dashboard, and the admin page shows it as <em>offline</em>.</li>
-  <li><strong>Adding a module:</strong> copy <code>modules/moduleTemplate/</code> to a new folder in <code>modules/</code>, edit its manifest, add an entry to <code>modules.yaml</code> (with <code>placement: admin</code> for a behind-the-scenes module that's listed under Admin instead of getting a dashboard tile) and a route file, reload Caddy, then run <code>docker compose up -d --build</code> in the new folder.</li>
+  <li><strong>Adding a module:</strong> copy <code>modules/moduleTemplate/</code> to a new folder in <code>modules/</code>, edit its manifest and service name, add it under <code>include:</code> in the root <code>compose.yaml</code>, add an entry to <code>modules.yaml</code> (with <code>placement: admin</code> for a behind-the-scenes module that's listed under Admin instead of getting a dashboard tile) and a route file, run <code>docker compose up -d --build</code> from the root, then reload Caddy.</li>
 </ul>
 
 <!-- 4 -->
@@ -165,6 +165,7 @@ and can be started or stopped without affecting the others.</p>
   <tr><td><code>GET /api/widget</code></td><td>Dashboard widget data as JSON, using one of the standard widget types below. The hub renders it, so all widgets look consistent.</td></tr>
   <tr><td><code>GET /api/alerts</code></td><td><code>[{ level: "info"|"warn"|"crit", text, link }]</code>. Shown as badges and banners on the dashboard (v1 alerting).</td></tr>
   <tr><td><code>GET /api/tools</code><br><code>POST /api/tools/&lt;name&gt;</code></td><td><em>Optional.</em> AI tools for the MCP gateway (§8.5): <code>[{ name, description, tier: read|write|protected, input_schema }]</code>. <strong>Internal only:</strong> Caddy blocks them from the LAN. One file per tool in the module's <code>tools/</code> package.</td></tr>
+  <tr><td><code>GET /api/admin</code></td><td><em>Optional.</em> <code>{ storage: { used, free, total, note }, links: [{ text, path }] }</code>, sizes in bytes. Shown under Storage on the Admin page and read only when that page opens. <strong>Internal only:</strong> Caddy blocks it from the LAN.</td></tr>
   <tr><td><code>GET /</code></td><td>The module's full UI. Pages extend the shared kit layout, which provides the header, back-to-hub control and PIN modal.</td></tr>
 </table>
 <h3>Standard widget types</h3>
@@ -199,6 +200,7 @@ and can be started or stopped without affecting the others.</p>
 <h3>Shared UI kit (served by hub at <code>/kit/</code>)</h3>
 <ul>
   <li><code>hsh.css</code>: design tokens (colour, spacing, type), light/dark themes, grid, cards, buttons, forms, lists, badges.</li>
+  <li><code>theme.js</code>: Auto, Light or Dark, chosen on the dashboard, remembered per device and shared by every module.</li>
   <li><code>hsh.js</code>: PIN modal, toasts, confirm dialogs, auto-refresh helper, fetch wrapper.</li>
   <li><code>base.html</code> pattern: a fixed header with a large <em>Home</em> button, the module title, and clock/status.</li>
 </ul>
@@ -286,10 +288,10 @@ and can be started or stopped without affecting the others.</p>
 </ul>
 
 <h3>8.6 System (containers &amp; logs) <span class="tag">Built</span></h3>
-<p>Full design: <code>modules/systemMonitor/ARCHITECTURE.md</code>. A runtime view of the hub's own Docker containers, grouped by stack (compose project), for when something misbehaves.</p>
+<p>Full design: <code>modules/systemMonitor/ARCHITECTURE.md</code>. A runtime view of the hub's own Docker containers, grouped by module, for when something misbehaves.</p>
 <ul>
   <li><strong>Placement:</strong> an admin tool. It has no dashboard tile and is opened from <strong>Admin → Admin tools</strong>; its alerts still appear on the dashboard.</li>
-  <li><strong>Overview:</strong> every <code>hsh-*</code> container with state, Docker health check, uptime, automatic restarts, CPU, memory and a 1 h CPU sparkline.</li>
+  <li><strong>Overview:</strong> the hub's and every module's containers with state, Docker health check, uptime, automatic restarts, CPU, memory and a 1 h CPU sparkline.</li>
   <li><strong>Container page:</strong> live log viewer (tail size, stdout/stderr, level and text filters, follow, download) and 24 h CPU and memory charts with recent health-check results.</li>
   <li><strong>Restart</strong> with a household PIN, audited. No other control.</li>
   <li><strong>Docker access</strong> goes through a socket proxy with an explicit allow-list (list, inspect, logs, stats, restart). The web app never holds the Docker socket, and the proxy is on a private network other modules can't reach.</li>
@@ -308,7 +310,19 @@ and can be started or stopped without affecting the others.</p>
   <li>No protected actions: removing a book can be undone. Widget: <code>list</code> with the current book and this year's count.</li>
 </ul>
 
-<h3>8.8 Future modules</h3>
+<h3>8.8 Our Life <span class="tag">Built</span></h3>
+<p>Full design: <code>modules/ourLife/ARCHITECTURE.md</code>. A shared scrapbook that builds up a Yearbook.</p>
+<ul>
+  <li><strong>Pages:</strong> one per person per day, with photos, captions and words. Missed days can be filled in later.</li>
+  <li><strong>Sealed days:</strong> today's pages open for everyone at 5 AM the next morning. Writing and reading are always separate screens.</li>
+  <li><strong>Locking:</strong> a page locks a week after it was first saved. A household PIN reopens it for an hour from the Admin page, and this is logged.</li>
+  <li><strong>Yearbook:</strong> the year at a glance, starred days, a chosen cover, closing notes, search across years, and a zip download.</li>
+  <li><strong>Photos:</strong> originals are kept untouched. They can be stored on another drive.</li>
+  <li><strong>Sign-in:</strong> household PIN, remembered per device. No AI tools.</li>
+  <li>Widget: <code>list</code> that never shows words, photos or who has written.</li>
+</ul>
+
+<h3>8.9 Future modules</h3>
 <p>Ideas only, none committed: meal planning, chores, maintenance and warranty tracker, energy and utilities, cameras. Each future module must implement §4.</p>
 
 <!-- 9 -->
@@ -321,14 +335,14 @@ and can be started or stopped without affecting the others.</p>
   <tr><td>Network module</td><td>Ping/TCP checks and mock data</td><td>Host networking, full discovery</td></tr>
   <tr><td>Start on boot</td><td>Manual</td><td>Docker service enabled, <code>restart: unless-stopped</code></td></tr>
 </table>
-<p><strong>Migration:</strong> clone the repo on the server, copy the <code>.env</code> files and <code>data/</code>, then run <code>docker compose up -d</code>. No code changes needed.</p>
+<p><strong>Migration:</strong> clone the repo on the server, copy every <code>.env</code> file and <code>data/</code> folder (root and modules), add the <code>COMPOSE_FILE</code> line for the Network module to the root <code>.env</code> (see its README), then run <code>docker compose up -d --build</code> from the root. No code changes needed.</p>
 <p><strong>Version control:</strong> private GitHub repo. <em>The owner runs all git commands personally.</em> Tooling and assistants only edit files.</p>
 
 <!-- 10 -->
 <h2 id="repo"><span class="n">10</span>Repository Layout</h2>
-<p>The repo root is the hub stack; each module is a folder in <code>modules/</code>. Each stack is self-contained: its own <code>compose.yaml</code>, <code>.env</code> and <code>data/</code>, plus the required docs <code>README.md</code>, <code>ARCHITECTURE.md</code> and <code>CHANGELOG.md</code>.</p>
-<pre><code>HomeServicesHub/            # repo root = hub stack (start this first)
-├─ compose.yaml              # proxy + hub; creates the hsh_net network
+<p>The repo root is the hub; each module is a folder in <code>modules/</code>. Each is self-contained: its own <code>compose.yaml</code>, <code>.env</code> and <code>data/</code>, plus the required docs <code>README.md</code>, <code>ARCHITECTURE.md</code> and <code>CHANGELOG.md</code>.</p>
+<pre><code>HomeServicesHub/            # repo root = the hub; start everything from here
+├─ compose.yaml              # proxy + hub, and includes every module
 ├─ proxy/
 │  ├─ Caddyfile              # :80, imports routes/*.caddy, blocks /api/internal/*
 │  └─ routes/&lt;id&gt;.caddy      # one route file per module
@@ -344,6 +358,7 @@ and can be started or stopped without affecting the others.</p>
 │  ├─ mcpGateway/            # BUILT: AI Access, MCP server for Claude clients
 │  ├─ systemMonitor/         # BUILT: System, container health, stats and live logs
 │  ├─ readingNook/           # BUILT: bookshelf, reviews, book requests to Discord
+│  ├─ ourLife/               # BUILT: shared scrapbook, sealed days, Yearbooks
 │  ├─ moduleTemplate/        # BUILT: copy-to-start reference module (tap counter demo)
 │  ├─ homeInventory/         # later
 │  ├─ calendar/              # later
@@ -369,7 +384,7 @@ and can be started or stopped without affecting the others.</p>
   <tr><th style="width:6%">#</th><th>Item</th><th style="width:16%">Status</th></tr>
   <tr><td>1</td><td>Deco control. <strong>Verified by live probe (2026-11-28):</strong> client list, node health, Wi-Fi flags and whole-mesh reboot work; blocking is not available. The TP-Link ID password works, and a poll takes about 10.6 s. The Deco runs in <strong>Access Point mode</strong> behind the ISP router (<code>192.168.1.1</code>), so the main Deco (<code>192.168.1.2</code>) needs a router DHCP reservation. Still open: steady-state poll timing.</td><td>Mostly resolved</td></tr>
   <tr><td>10</td><td>"Who's home" presence based on family phones on Wi-Fi (Network Monitor data).</td><td>Later</td></tr>
-  <tr><td>2</td><td>Backup destination: USB drive, NAS, or cloud copy.</td><td>Decide by M3</td></tr>
+  <tr><td>2</td><td>Backup destination: USB drive, NAS, or cloud copy. Our Life holds photos that may exist nowhere else, so this matters more now.</td><td>Decide by M3</td></tr>
   <tr><td>3</td><td>Calendar two-way sync (write local events back to Google, iCloud, Outlook).</td><td>Deferred</td></tr>
   <tr><td>4</td><td>HTTPS on LAN. Needed later for tablet camera features such as barcode scanning. Caddy's internal CA would require installing a root cert on the tablet.</td><td>Deferred</td></tr>
   <tr><td>5</td><td>Guest Wi-Fi isolation on the Deco, as an extra safeguard alongside PINs.</td><td>Recommended</td></tr>

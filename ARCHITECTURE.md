@@ -10,7 +10,7 @@ For the system-wide design, see [`docs/FDS.html`](docs/FDS.html). Modules live i
 | `proxy` | `caddy:2-alpine` | The only exposed port (`HSH_PORT`, default 80). Routes `/<module>/*` to module containers, sends everything else to the hub, and returns 404 for `/api/internal/*`. |
 | `hub` | built from `hub/` | Flask + gunicorn (1 worker, 8 threads). Runs the dashboard, admin, registry, PIN service and audit log, and serves the UI kit at `/kit/`. |
 
-Both services join the Docker network `hsh_net`. This stack **creates** that network, and every module joins it as `external`.
+Both services join the Docker network `hsh_net`. The root `compose.yaml` also **includes** each module's `compose.yaml`, so everything is one Compose project, `hsh-hub`. Paths and `.env` files are read from each module's own folder. The module files use the same project name, so running Compose inside a module's folder acts on the same containers instead of making a second copy.
 
 ## Request flow
 
@@ -29,13 +29,13 @@ Module ──► hub:5000/api/internal/pin/verify | /audit | /users   (internal 
 | `__init__.py` | App factory, ProxyFix, blueprints, `/kit/` route |
 | `config.py` | Environment config. Generates and stores `secret_key` in `/data` on first run. |
 | `db.py` | SQLite connection per request, numbered SQL migrations, `audit()` helper |
-| `registry.py` | Reads `modules.yaml`, polls modules in parallel (2 s request timeout, one deadline of timeout + 1 s per round so slow DNS for a stopped module can't stall it, 10 s cache), and sanitises everything modules return. Each module's `placement` (`dashboard` or `admin`) decides whether it gets a dashboard tile or an entry under Admin → Admin tools; alerts from both show on the dashboard. |
+| `registry.py` | Reads `modules.yaml`, polls modules in parallel (2 s request timeout, one deadline of timeout + 1 s per round so slow DNS for a stopped module can't stall it, 10 s cache), and sanitises everything modules return. Each module's `placement` (`dashboard` or `admin`) decides whether it gets a dashboard tile or an entry under Admin → Admin tools; alerts from both show on the dashboard. `admin_info()` reads each online module's optional `/api/admin` when the Admin page opens. |
 | `pins.py` | Member CRUD, PIN hashing (werkzeug scrypt), PINs exactly 4 digits and unique, lockout (5 failures → 60 s per client) |
 | `views.py` | Dashboard page, `dashboard_data()`, PWA manifest |
 | `api.py` | Public `/api/*` and internal `/api/internal/*` endpoints |
-| `admin.py` | Setup, unlock, lock, members, activity log. Admin sessions use a 10-minute sliding window. |
+| `admin.py` | Setup, unlock, lock, members, storage, activity log. Admin sessions use a 10-minute sliding window. |
 | `templates/`, `static/` | Hub-only pages and dashboard JS/CSS |
-| `../kit/` | Shared UI kit (`hsh.css`, `hsh.js`, `icons.svg`, `app-icon.svg`) |
+| `../kit/` | Shared UI kit (`hsh.css`, `hsh.js`, `theme.js`, `icons.svg`, `app-icon.svg`) |
 
 ## Data
 

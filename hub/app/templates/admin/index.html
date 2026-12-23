@@ -75,6 +75,21 @@
     <p class="hsh-muted hsh-small" style="margin-top:12px">Registry file: <code>{{ modules_file }}</code></p>
   </section>
 
+  <!-- Storage: this server's disk, and what modules say they use (optional /api/admin) -->
+  <section class="hsh-card admin-section" id="storage">
+    <h2>Storage</h2>
+    {% for d in disks %}
+    <div class="admin-disk">
+      <div class="admin-disk__line"><strong>{{ d.name }}</strong><span>{{ d.free|filesize }} free of {{ d.total|filesize }}</span></div>
+      <div class="admin-bar {{ 'admin-bar--' ~ d.state if d.state }}" role="img" aria-label="{{ d.percent }}% used"><span style="width: {{ d.percent }}%"></span></div>
+      {% for m in d.modules %}
+      <div class="admin-disk__line"><span>{{ m.name }} <span class="hsh-muted hsh-small">{{ m.note }}</span></span><span>{{ m.used|filesize }}</span></div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {% for link in module_links %}<a class="hsh-btn" href="{{ link.url }}">{{ link.text }}</a>{% endfor %}
+  </section>
+
   <!-- Household members -->
   <section class="hsh-card admin-section" id="members">
     <h2>Household members</h2>

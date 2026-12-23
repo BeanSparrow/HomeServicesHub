@@ -1,7 +1,20 @@
-# Home Services Hub — Hub stack (reverse proxy + landing page/registry).
-# Start:  docker compose up -d --build
-# This stack creates the shared "hsh_net" network that every module joins.
+# Home Services Hub: the reverse proxy, the hub, and every module listed under "include".
+#
+#   Start or update everything:  docker compose up -d --build
+#   Start or update one module:  docker compose up -d --build nook     (its service name)
+#   Stop one module:             docker compose stop nook
 name: hsh-hub
+
+# The modules that run. To turn one off, stop it, put a # in front of its line here,
+# and set "enabled: false" for it in hub/config/modules.yaml.
+# Each module keeps its own .env and data folder.
+include:
+  - modules/networkMonitor/compose.yaml
+  - modules/mcpGateway/compose.yaml
+  - modules/systemMonitor/compose.yaml
+  - modules/readingNook/compose.yaml
+  - modules/ourLife/compose.yaml
+  # - modules/moduleTemplate/compose.yaml    # reference module
 
 services:
   proxy:

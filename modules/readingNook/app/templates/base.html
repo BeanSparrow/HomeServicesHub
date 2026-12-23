@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ module.name }}{% endblock %}</title>
+  <script src="{{ kit }}/theme.js"></script>
   <script>
-    /* Set the light before first paint: the lamp's last position, else the device's own theme. */
+    /* Set the light before first paint: the lamp's last position, else light or dark as chosen on the dashboard. */
     (function () {
       var saved = null;
       try { saved = localStorage.getItem("nook-light"); } catch (e) { /* storage off */ }
-      document.documentElement.dataset.light = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "evening" : "day");
+      document.documentElement.dataset.light = saved || (document.documentElement.dataset.theme === "dark" ? "evening" : "day");
     })();
   </script>
   <link rel="icon" href="{{ kit }}/app-icon.svg" type="image/svg+xml">

@@ -1,6 +1,6 @@
 # Home Services Hub (HSH)
 
-A self-hosted, LAN-only household hub. One touch-friendly landing page (built for a wall or desk tablet) links to independent **modules**. Each module runs in its own Docker container and can be started or stopped without affecting the others.
+A self-hosted, LAN-only household hub. One touch-friendly landing page (built for a wall or desk tablet) links to independent **modules**. Each module runs in its own Docker container and can be started or stopped without affecting the others. One command starts them all.
 
 Stack: Python / Flask, Jinja, vanilla JS and CSS (no build step), SQLite, Docker Compose, Caddy.
 
@@ -8,18 +8,18 @@ The repo root **is the hub**: reverse proxy, dashboard, module registry, househo
 
 ```
 HomeServicesHub/
-├─ compose.yaml          hub stack: proxy (Caddy) + hub; creates the shared "hsh_net" network
+├─ compose.yaml          starts everything: proxy (Caddy), hub, and the modules it includes
 ├─ .env.example          copy to .env
 ├─ proxy/
 │  ├─ Caddyfile          LAN entry point on :80; blocks /api/internal/*
 │  └─ routes/<id>.caddy  one route file per module
 ├─ hub/
 │  ├─ app/               Flask app: dashboard, admin, API, registry, PINs
-│  ├─ kit/               shared UI kit served at /kit/ (hsh.css, hsh.js, icons.svg)
+│  ├─ kit/               shared UI kit served at /kit/ (hsh.css, hsh.js, theme.js, icons.svg)
 │  ├─ config/modules.yaml  modules the hub polls (mounted, edit without rebuild)
 │  └─ migrations/        numbered SQL files, applied at startup
 ├─ docs/FDS.html         functional design
-└─ modules/              one folder per module, each its own Compose project
+└─ modules/              one folder per module, each with its own compose.yaml, .env and data/
 ```
 
 ## Services
@@ -31,6 +31,7 @@ HomeServicesHub/
 | [`modules/mcpGateway/`](modules/mcpGateway/README.md) | **AI Access:** MCP server so Claude Desktop and Claude Code on the LAN can use module tools, with per-device access and approvals | Running |
 | [`modules/systemMonitor/`](modules/systemMonitor/README.md) | **System:** container health, CPU/memory and live logs for every HSH stack, with PIN-protected restart | Running |
 | [`modules/readingNook/`](modules/readingNook/README.md) | **The Reading Nook:** a bookshelf of books read, being read and up next, with reviews, cover art and book requests to Discord | Running |
+| [`modules/ourLife/`](modules/ourLife/README.md) | **Our Life:** a shared scrapbook. A page a day from each person, sealed until morning, that builds up a Yearbook | New |
 | [`modules/moduleTemplate/`](modules/moduleTemplate/README.md) | Copy-to-start reference module (UI, contract, and one AI tool per tier) | Reference |
 
 The hub (this folder) and each module folder have their own `README.md` (how to run it), `ARCHITECTURE.md` (how it works) and `CHANGELOG.md`. The system design is in [`docs/FDS.html`](docs/FDS.html).
@@ -42,46 +43,73 @@ Browser / tablet ──► Caddy :80 (hub) ──┬─ /network/*  ──► ne
 Claude (MCP)    ───►                   ├─ /mcp/*      ──► mcpgateway:5000 (AI Access; MCP at /mcp/rpc)
                                        ├─ /system/*   ──► system:5000 ──► dockerproxy (Docker API allow-list)
                                        ├─ /nook/*     ──► nook:5000      (readingNook)
+                                       ├─ /life/*     ──► life:5000      (ourLife)
                                        ├─ /template/* ──► moduletemplate:5000
                                        └─ /           ──► hub:5000 (dashboard, admin, /kit/)
 hub ──polls──► each module's /api/health, /api/manifest, /api/widget, /api/alerts
+hub Admin page ──► each module's /api/admin (internal only; blocked from the LAN by Caddy)
 mcpgateway ──► each module's /api/tools (internal only; blocked from the LAN by Caddy)
 modules ──► hub:5000/api/internal/* (PIN verify, audit). Blocked from the LAN by Caddy.
 ```
 
-Every service is its own Compose project. The hub stack (root) creates the shared Docker network `hsh_net`, and modules join it as `external`.
+The root `compose.yaml` includes each module's own `compose.yaml`, so everything is one Compose project (`hsh-hub`) on one Docker network (`hsh_net`). Settings and data stay in each module's folder.
 
 ## Quick start (Docker Desktop, from PowerShell)
 
-Start the hub first, from the repo root:
+1. Create the settings files, from the repo root:
 
-```powershell
-copy .env.example .env; docker compose up -d --build
-```
+   ```powershell
+   copy .env.example .env
+   copy modules\networkMonitor\.env.example modules\networkMonitor\.env   # then fill in DECO_HOST and DECO_PASSWORD
+   copy modules\mcpGateway\.env.example modules\mcpGateway\.env
+   copy modules\systemMonitor\.env.example modules\systemMonitor\.env     # then set TZ
+   copy modules\readingNook\.env.example modules\readingNook\.env         # then set NOOK_NAME and TZ
+   copy modules\ourLife\.env.example modules\ourLife\.env                 # then set TZ
+   ```
+2. Don't want one of the modules? Put a `#` in front of its line under `include:` in `compose.yaml`, and set `enabled: false` for it in `hub/config/modules.yaml`.
+3. Start everything:
 
-Then each module you want:
-
-```powershell
-cd modules\networkMonitor; copy .env.example .env   # then fill in DECO_HOST / DECO_PASSWORD
-docker compose up -d --build
-cd ..\mcpGateway; copy .env.example .env; docker compose up -d --build   # optional: AI access
-cd ..\systemMonitor; copy .env.example .env; docker compose up -d --build   # optional: container health and logs
-cd ..\readingNook; copy .env.example .env; docker compose up -d --build     # optional: the bookshelf (set NOOK_NAME in .env)
-```
+   ```powershell
+   docker compose up -d --build
+   ```
 
 Open <http://localhost> (or `http://localhost:<HSH_PORT>` if you changed the port). On first visit, go to **Admin** (top-right icon) and create household members and their PINs.
 
-The reference module starts the same way (`cd modules\moduleTemplate; docker compose up -d --build`). Its tile appears on the dashboard within about 30 seconds. Stopping it (`docker compose stop`) removes the tile, and Admin shows it as Offline.
+### Everyday commands
 
-> Before moving or renaming any of these folders, run `docker compose down` in each stack. Docker records data folders by full path, so containers left running keep using the old location.
+Run these from the repo root. Service names: `network` and `network-collector`, `mcpgateway`, `system`, `nook`, `life`, `moduletemplate`.
+
+| Command | What it does |
+|---|---|
+| `docker compose up -d --build` | Starts or updates everything. If one module fails to build, nothing is changed and what's running keeps running. |
+| `docker compose up -d --build nook` | Starts or updates one module |
+| `docker compose stop nook` | Stops one module. Its tile disappears, and Admin shows it as Offline. The next full start brings it back. |
+| `docker compose logs -f nook` | Follows a module's log |
+| `docker compose down` | Stops everything. Data is kept. |
+
+> **Never add `--remove-orphans` inside a module's folder.** Compose may suggest it there, but it would remove the hub and every other module's containers. (Data is kept; `docker compose up -d` from the root brings them back.)
+
+> Before moving or renaming any of these folders, run `docker compose down`. Docker records data folders by full path, so containers left running keep using the old location.
+
+### Light and dark
+
+The button in the dashboard's top bar switches between **Auto** (follows the device), **Light** and **Dark**. Each device remembers its own choice, and it applies to every module. The Reading Nook's lamp, once used, has its own setting.
+
+### Moving from separate stacks
+
+Until 2026-12-23 each module was its own Compose project. Remove the old containers once, before the first start from the root; data stays in the same folders:
+
+```powershell
+foreach ($p in "hsh-network","hsh-mcp","hsh-system","hsh-nook","hsh-life","hsh-template") { docker compose -p $p down }
+```
 
 ## Adding a module
 
-1. Copy `modules/moduleTemplate/` to a new folder in `modules/`, then change `MANIFEST` in `app/__init__.py` and the service name in `compose.yaml`.
-2. Add an entry to `hub/config/modules.yaml` (`id`, internal `url`, public `path`). Add `placement: admin` for a behind-the-scenes module: no dashboard tile, listed under **Admin → Admin tools** instead (its alerts still show on the dashboard).
-3. Copy `proxy/routes/template.caddy` to `proxy/routes/<id>.caddy` and change the path and service name. Keep the `@tools` block, which hides the module's AI tool endpoints from the LAN.
-4. Reload the proxy from the repo root: `docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile`
-5. Run `docker compose up -d --build` in the module folder.
+1. Copy `modules/moduleTemplate/` to a new folder in `modules/`, then change `MANIFEST` in `app/__init__.py`, and the service name and `hsh.module` label in its `compose.yaml`. Service names must be unique across all modules.
+2. Add its `compose.yaml` under `include:` in the root `compose.yaml`.
+3. Add an entry to `hub/config/modules.yaml` (`id`, internal `url`, public `path`). Add `placement: admin` for a behind-the-scenes module: no dashboard tile, listed under **Admin → Admin tools** instead (its alerts still show on the dashboard).
+4. Copy `proxy/routes/template.caddy` to `proxy/routes/<id>.caddy` and change the path and service name. Keep the `@tools` block, which hides the module's AI tool endpoints from the LAN.
+5. From the repo root, run `docker compose up -d --build`, then reload the proxy: `docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile`
 
 ## Module contract
 
@@ -95,6 +123,7 @@ Every module serves these on internal port 5000:
 | `GET /api/alerts` | `[{level: "info"\|"warn"\|"crit", text, link}]` |
 | `GET /` | The module UI, using `/kit/hsh.css` and `/kit/hsh.js` |
 | `GET /api/tools`, `POST /api/tools/<name>` | *Optional.* AI tools for the MCP gateway ([`modules/mcpGateway`](modules/mcpGateway/README.md)), one file per tool in the module's `tools/` package. **Internal only:** the module's route file blocks them at Caddy. |
+| `GET /api/admin` | *Optional.* `{storage: {used, free, total, note}, links: [{text, path}]}`, sizes in bytes. Fills **Admin → Storage**; `path` is inside the module. The hub reads it only when the Admin page opens. **Internal only:** block it in the route file, as `proxy/routes/life.caddy` does. |
 
 Widget shapes (at most 8 items; the hub renders them):
 
@@ -130,6 +159,7 @@ To protect an action in a module, call `HSH.protectedAction({title, url})` in th
 | `HSH.autoRefresh(fn, ms)` | Runs `fn` on a timer; pauses while the tab is hidden |
 | `HSH.liveRegion(selector, ms, after)` | Re-fetches the page and swaps in a fresh copy of `selector`. Skips while a dialog is open or the user is typing. |
 | `HSH.chart.render(root)` | From `/kit/hsh-chart.js`: draws every `[data-chart]` element (line or bars, outage bands, sparklines). See the header comment for options. |
+| `HSH.theme.get()`, `HSH.theme.set(mode)` | From `/kit/theme.js`: `auto`, `light` or `dark` for this device. Every page loads this script in `<head>`, before `hsh.css` and without `defer`. For a module's own dark colors, use `:root:where([data-theme="dark"]) { … }`, not `prefers-color-scheme`. |
 | `HSH.icon(name)` | Icon element from `icons.svg` |
 | `data-hsh-clock="time\|date"` | Live clock text |
 
@@ -149,7 +179,7 @@ Nothing secret or personal is committed. The root `.gitignore` covers the hub an
 | Ignored | Why |
 |---|---|
 | `.env`, `.env.*` (except `.env.example`) | Deco / TP-Link password, local settings |
-| `data/`, `*.db*` | PIN hashes, activity log, device names, MACs, IPs, history |
+| `data/`, `*.db*` | PIN hashes, activity log, device names, MACs, IPs, history, and every page and photo in Our Life |
 | `*secret_key*` | Flask session keys (generated on first run) |
 | `**/tools/output/` | Raw Deco captures with real device details (`modules/networkMonitor/tools/output/`) |
 

@@ -11,6 +11,9 @@
     <span class="hub-clock__date" data-hsh-clock="date"></span>
   </div>
   <div class="hsh-header__right">
+    <button id="theme" class="hsh-btn hsh-btn--ghost hsh-btn--icon" type="button" aria-label="Light or dark">
+      <svg class="hsh-icon"><use href="/kit/icons.svg#auto"/></svg>
+    </button>
     <button id="refresh" class="hsh-btn hsh-btn--ghost hsh-btn--icon" type="button" aria-label="Refresh">
       <svg class="hsh-icon"><use href="/kit/icons.svg#refresh"/></svg>
     </button>
@@ -27,7 +30,7 @@
 <div id="empty" class="hsh-empty" hidden>
   <svg class="hsh-icon"><use href="/kit/icons.svg#grid"/></svg>
   <h2>No modules running</h2>
-  <p>Start a module with <code>docker compose up -d</code> in its folder and it will appear here.</p>
+  <p>Start the modules with <code>docker compose up -d</code> in the main folder and they will appear here.</p>
 </div>
 <script id="initial-data" type="application/json">{{ data|tojson }}</script>
 {% endblock %}

@@ -1,0 +1,22 @@
+{#- spread: {day, starred, pages}; head: show the date and star above it -#}
+{% macro star(day, on) %}
+<button class="star" type="button" data-star="{{ day }}" aria-pressed="{{ 'true' if on else 'false' }}" aria-label="Star {{ long_day(day) }} for the Yearbook highlights">★</button>
+{% endmacro %}
+{% macro show(spread, head=True) %}
+<section class="spread" data-day="{{ spread.day }}" data-date="{{ long_day(spread.day) }}">
+  {% if head %}
+  <header class="spread__head">
+    <h2><a href="{{ url_for('life.show_day', day=spread.day) }}">{{ long_day(spread.day, False) }}</a></h2>{{ star(spread.day, spread.starred) }}
+  </header>
+  {% endif %}
+  <div class="album{{ ' album--one' if spread.pages|length == 1 }}">
+    {% for page in spread.pages %}
+    <article class="paper hand-{{ page.person_id % 2 }}" style="--p:{{ page.color }}">
+      <header class="paper__who">{{ page.name }}{% if page.written %} <small>written {{ long_day(page.written) }}</small>{% endif %}</header>
+      {% if page.rows %}<div class="prints">{% with rows = page.rows, edit = False %}{% include "_prints.html" %}{% endwith %}</div>{% endif %}
+      {% if page.text %}<div class="paper__text">{{ page.text }}</div>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endmacro %}

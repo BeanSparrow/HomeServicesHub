@@ -6,21 +6,21 @@ The demo feature is a shared tap counter: tapping is open to everyone, and reset
 
 ## Run
 
-The hub stack (repo root, `../..`) must already be running.
-
-The template is **disabled** in the hub's `hub/config/modules.yaml` by default, so the hub doesn't spend time polling a container that usually isn't running. Set its `enabled:` to `true` while you run it (no hub restart needed), and back to `false` afterwards.
+The template is **off** by default: its line in the root `compose.yaml` is commented out, and it's disabled in `hub/config/modules.yaml` so the hub doesn't spend time polling a container that usually isn't running. To run it, uncomment the line, set `enabled:` to `true` (no hub restart needed), then from the repo root:
 
 ```powershell
-copy .env.example .env
-docker compose up -d --build
+copy modules\moduleTemplate\.env.example modules\moduleTemplate\.env
+docker compose up -d --build moduletemplate
 ```
+
+Put both back when you're done.
 
 Open <http://localhost/template/>. The tile appears on the dashboard within about 30 seconds.
 
 | Command | Effect |
 |---|---|
-| `docker compose stop` | Tile disappears; Admin shows the module as Offline |
-| `docker compose logs -f` | Follow logs |
+| `docker compose stop moduletemplate` | Tile disappears; Admin shows the module as Offline |
+| `docker compose logs -f moduletemplate` | Follow logs |
 
 ## Configuration (`.env`)
 
@@ -34,12 +34,13 @@ Open <http://localhost/template/>. The tile appears on the dashboard within abou
 
 1. Copy the folder, e.g. to `modules/homeInventory`.
 2. In `app/__init__.py`, edit `MANIFEST` (`id`, `name`, `icon`, `color`).
-3. In `compose.yaml`, rename the project (`name:`) and the service (this becomes the internal DNS name).
+3. In its `compose.yaml`, rename the service (this becomes the internal DNS name, and must be unique across all modules) and the `hsh.module` label. Leave `name: hsh-hub` as it is.
 4. Replace `migrations/001_init.sql` and the demo routes and templates with your own.
 5. Register the module in the hub:
-   - Add an entry to `hub/config/modules.yaml` (repo root).
-   - Add a route file `proxy/routes/<id>.caddy` (repo root).
-   - Reload Caddy.
+   - Add its `compose.yaml` under `include:` in the root `compose.yaml`.
+   - Add an entry to `hub/config/modules.yaml`.
+   - Add a route file `proxy/routes/<id>.caddy`.
+   - From the repo root, run `docker compose up -d --build`, then reload Caddy.
 6. Reset `CHANGELOG.md` and update `README.md` and `ARCHITECTURE.md` for the new module.
 
 ## Endpoints

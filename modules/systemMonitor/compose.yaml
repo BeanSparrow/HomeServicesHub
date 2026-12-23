@@ -1,12 +1,13 @@
-# systemMonitor ("System"): container health, stats and live logs for the HSH stacks.
-# Start the hub stack (repo root) first; it creates hsh_net.
-# Start:  docker compose up -d --build
-name: hsh-system
+# systemMonitor ("System"): container health, stats and live logs for the hub and its modules.
+# Started by the root compose.yaml. From the repo root:  docker compose up -d --build system
+name: hsh-hub                # same project as the root compose.yaml, which includes this file
 
 services:
   system:                    # internal DNS name used by the hub (modules.yaml + proxy route)
     build: .
     restart: unless-stopped
+    labels: &labels
+      hsh.module: system     # groups the containers on the System page
     env_file:
       - path: .env
         required: false
@@ -29,6 +30,7 @@ services:
   dockerproxy:
     image: tecnativa/docker-socket-proxy:latest
     restart: unless-stopped
+    labels: *labels
     environment:
       DISABLE_IPV6: "1"
       LOG_LEVEL: warning
@@ -43,6 +45,6 @@ services:
 
 networks:
   hsh_net:
-    external: true
+    name: hsh_net
   sys_internal:
     internal: true            # no route to the LAN or other stacks

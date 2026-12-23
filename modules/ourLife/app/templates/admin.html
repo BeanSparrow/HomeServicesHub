@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Locked pages{% endblock %}
+{% block heading %}Locked pages{% endblock %}
+{% block back %}/admin/{% endblock %}
+{% block back_label %}Back to Admin{% endblock %}
+{% block content %}
+<section class="hsh-card locks">
+  <p>Pages lock a week after they're first saved. Reopening one gives its writer an hour to fix it. Any household PIN works, and it's noted in the Admin activity log.</p>
+  <form class="find"><input class="hsh-input" type="date" name="day" value="{{ day or '' }}" max="{{ today }}" aria-label="Find a day"><button class="hsh-btn" type="submit">Find</button>{% if day %}<a class="quiet" href="{{ url_for('life.admin') }}">Show recent</a>{% endif %}</form>
+  <ul class="locks__list">
+    {% for p in locked %}
+    <li><span><strong>{{ long_day(p.day) }}</strong><br><span class="muted">{{ p.name }}{% if p.open %}, open until {{ p.reopened_until[11:16] }}{% endif %}</span></span>
+      {% if p.open %}{% if p.person_id == me.id %}<a class="hsh-btn" href="{{ url_for('life.write', day=p.day) }}">Edit</a>{% endif %}
+      {% else %}<button class="hsh-btn" type="button" data-reopen="{{ p.id }}" data-title="{{ p.name }}, {{ long_day(p.day) }}">Reopen</button>{% endif %}</li>
+    {% else %}<li class="muted">{{ "No locked page for that day." if day else "Nothing is locked yet." }}</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

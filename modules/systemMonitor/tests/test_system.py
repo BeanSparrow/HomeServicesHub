@@ -5,12 +5,13 @@ Run from modules/systemMonitor/:  python -m unittest discover -s tests -v
 """
 import json
 import os
+import sqlite3
 import struct
 import sys
 import tempfile
 import time
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -31,9 +32,9 @@ def frame(stream: int, text: str) -> bytes:
     return bytes([stream, 0, 0, 0]) + struct.pack(">I", len(payload)) + payload
 
 
-def container(name, project, service, state="running", status="Up 5 minutes (healthy)"):
+def container(name, project, service, state="running", status="Up 5 minutes (healthy)", module=None):
     return {"Id": name + "-id", "Names": ["/" + name], "Image": f"{project}:latest", "State": state, "Status": status,
-            "Created": 1, "Labels": {dk.PROJECT_LABEL: project, dk.SERVICE_LABEL: service}}
+            "Created": 1, "Labels": {dk.PROJECT_LABEL: project, dk.SERVICE_LABEL: service, **({dk.MODULE_LABEL: module} if module else {})}}
 
 
 CONTAINERS = [
@@ -127,13 +128,41 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(limit, 8 * 1073741824)
         self.assertEqual(dk.cpu_mem({}), (None, None, None))
 
+    def test_one_project_is_grouped_by_module(self):
+        from app.views import group_stacks
+        rows = [dk.summarize(container(f"hsh-hub-{s}-1", "hsh-hub", s, module=m), "hsh-")
+                for s, m in (("dockerproxy", "system"), ("nook", "nook"), ("proxy", None), ("system", "system"), ("hub", None), ("chores", "chores"))]
+        self.assertEqual([(g["stack"], len(g["containers"])) for g in group_stacks(rows)],
+                         [("Hub", 2), ("Chores", 1), ("Reading Nook", 1), ("System", 2)])
+        # The label groups; it doesn't let other projects in.
+        self.assertIsNone(dk.summarize(container("x-1", "unrelated", "x", module="system"), "hsh-"))
+
     def test_scope_and_health(self):
         out = [dk.summarize(c, "hsh-") for c in CONTAINERS]
         self.assertIsNone(out[3])
         self.assertEqual(out[0]["health"], "healthy")
         self.assertIsNone(out[1]["health"])
         self.assertEqual(out[2]["stack"], "Hub")
+        self.assertEqual(out[0]["stack"], "Network")                       # no label: named after its project
         self.assertEqual(dk.health_from_status("Up 3 s (health: starting)"), "starting")
+
+    def restarts(self, *counts):
+        """Restart alert count after samples 30 s apart, the last one taken now."""
+        conn, now = sqlite3.connect(":memory:"), datetime(2027, 3, 10, 12, 0)
+        self.addCleanup(conn.close)
+        conn.executescript((Path(__file__).resolve().parent.parent / "migrations" / "001_init.sql").read_text(encoding="utf-8"))
+        for i, n in enumerate(counts):
+            ts = (now - timedelta(seconds=30 * (len(counts) - 1 - i))).isoformat(timespec="seconds")
+            conn.execute("INSERT INTO samples (ts, name, project, service, state, restarts) VALUES (?, 'x', 'p', 's', 'running', ?)", (ts, n))
+        return rules.restart_deltas(conn, now)["x"]
+
+    def test_restart_counting(self):
+        self.assertEqual(self.restarts(0, 1, 2, 3), 3)
+        self.assertEqual(self.restarts(7, 7, 7), 0)                 # restarted long ago
+        self.assertEqual(self.restarts(14, 15, 16, 0, 0), 0)        # replaced by a new container that's fine
+        self.assertEqual(self.restarts(14, 16, 0, 1, 3), 3)         # replaced by one that also keeps failing
+        self.assertEqual(self.restarts(0, 2, 4, *[4] * 8), 4)       # 4 minutes since the last one: too soon to tell
+        self.assertEqual(self.restarts(0, 2, 4, *[4] * 10), 0)      # 5 minutes steady: recovered
 
     def test_rules(self):
         base = {"stack": "Network", "service": "x", "health": None, "exit_code": None, "oom": False}
@@ -174,6 +203,12 @@ class AppTests(unittest.TestCase):
         self.c = self.app.test_client()
         self.fake.calls.clear()
         self.fake.down = False
+
+    def test_failed_reading_keeps_the_restart_count(self):
+        sampler = self.app.extensions["sampler"]
+        c = next(x for x in sampler.peek()["containers"] if x["name"] == "hsh-network-network-1")
+        self.fake.down = True
+        self.assertEqual(sampler._one(c)["restarts"], 1)
 
     def test_sampler_snapshot(self):
         snap = self.app.extensions["sampler"].peek()

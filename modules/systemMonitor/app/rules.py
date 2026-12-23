@@ -7,14 +7,27 @@ from datetime import datetime, timedelta
 PLANNED_EXIT = {0, 143}
 LOOP_WINDOW_MIN = 15
 LOOP_RESTARTS = 2
+STEADY_MIN = 5            # no restart for this long means it has recovered
 
 
 def restart_deltas(conn, now: datetime) -> dict[str, int]:
-    """How much each container's restart count rose in the last LOOP_WINDOW_MIN minutes."""
+    """Restarts of each container in the last LOOP_WINDOW_MIN minutes, or 0 once it has been steady for STEADY_MIN.
+
+    Docker counts from 0 again when a container is replaced or started by hand, so a drop in the count
+    means a fresh start: whatever happened before it no longer matters.
+    """
     since = (now - timedelta(minutes=LOOP_WINDOW_MIN)).isoformat(timespec="seconds")
-    rows = conn.execute("SELECT name, MAX(restarts) - MIN(restarts) FROM samples WHERE ts >= ? GROUP BY name",
-                        (since,)).fetchall()
-    return {r[0]: int(r[1] or 0) for r in rows}
+    steady = (now - timedelta(minutes=STEADY_MIN)).isoformat(timespec="seconds")
+    last, count, latest = {}, {}, {}
+    for name, ts, restarts in conn.execute("SELECT name, ts, restarts FROM samples WHERE ts >= ? ORDER BY id", (since,)):
+        before = last.get(name, restarts)
+        if restarts < before:
+            count[name], before = 0, 0
+        if restarts > before:
+            count[name] = count.get(name, 0) + restarts - before
+            latest[name] = ts
+        last[name] = restarts
+    return {name: count.get(name, 0) if latest.get(name, "") > steady else 0 for name in last}
 
 
 def problems(snap: dict, deltas: dict[str, int]) -> list[dict]:

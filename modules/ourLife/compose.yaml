@@ -1,0 +1,26 @@
+# Our Life. Started by the root compose.yaml. From the repo root:  docker compose up -d --build life
+name: hsh-hub                # same project as the root compose.yaml, which includes this file
+
+services:
+  life:                      # internal DNS name; must match hub/config/modules.yaml (repo root) + proxy route
+    build: .
+    restart: unless-stopped
+    labels:
+      hsh.module: life       # groups the containers on the System page
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HSH_PHOTOS_DIR: /photos
+    volumes:
+      - ./data:/data                             # life.db + the key that signs sign-in cookies
+      - ${LIFE_PHOTOS:-./data/photos}:/photos    # originals and their smaller copies; can live on another drive
+    networks:
+      - hsh_net
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+networks:
+  hsh_net:
+    name: hsh_net

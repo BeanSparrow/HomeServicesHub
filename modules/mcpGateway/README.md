@@ -3,23 +3,23 @@
 An MCP server that lets **Claude Desktop** and **Claude Code** on your home network use the hub's module tools. For example: "which devices are new on the network?", "is the internet up?", "name the device at 192.168.1.40 'Office printer'".
 Design: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-- **One switch.** Stop this container and all AI access is off.
+- **One switch.** Stop this container (`docker compose stop mcpgateway`) and all AI access is off. The next full `docker compose up` starts it again; to keep it off, comment out its line in the root `compose.yaml`.
 - **Per-device access.** Each paired device has its own key and per-module access: *No access*, *Read*, *Read + write* or *Everything*.
 - **People approve risky actions.** Protected tools (reboot mesh, forget device) wait on the **Approvals** page until a household member approves with their PIN.
 
 ## Run
 
-Start the hub stack (repo root, `../..`) first. This module joins its `hsh_net` network.
+The root `compose.yaml` starts this module with everything else. To start or update just this one, from the repo root:
 
 ```powershell
-copy .env.example .env
-docker compose up -d --build
+copy modules\mcpGateway\.env.example modules\mcpGateway\.env
+docker compose up -d --build mcpgateway
 ```
 
 Open <http://localhost/mcp/>, or tap the **AI Access** tile on the dashboard. If the hub was already running, reload Caddy so it picks up `proxy/routes/mcp.caddy`:
 
 ```powershell
-cd ..\..; docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
+docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
 ```
 
 ## Connect a computer (repeat per device)

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_spread.html" import show with context %}
+{% set name = (month_name(month) ~ " " ~ year) if month else (year ~ " highlights") %}
+{% block title %}{{ name }}{% endblock %}
+{% block heading %}{{ name }}{% endblock %}
+{% block back %}{{ url_for('life.show_year', year=year) }}{% endblock %}
+{% block back_label %}Back to {{ year }}{% endblock %}
+{% block content %}
+{% set keep = {'month': month} if month else {'starred': ''} %}
+<nav class="chips" aria-label="Whose pages">
+  <a class="chip" href="{{ url_for('life.story', year=year, **keep) }}" {% if not person %}aria-current="true"{% endif %}>Both of you</a>
+  {% for p in people %}<a class="chip" href="{{ url_for('life.story', year=year, who=p.id, **keep) }}" {% if person == p.id %}aria-current="true"{% endif %}>{{ p.name }}</a>{% endfor %}
+</nav>
+{% for s in spreads %}{{ show(s) }}{% else %}<p class="empty">Nothing here yet.</p>{% endfor %}
+{% if month %}
+<nav class="pager" aria-label="Months">
+  {% if before %}<a href="{{ url_for('life.story', year=year, month=before) }}" rel="prev">← {{ month_name(before) }}</a>{% else %}<span></span>{% endif %}
+  {% if after %}<a href="{{ url_for('life.story', year=year, month=after) }}" rel="next">{{ month_name(after) }} →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,15 +1,16 @@
 # networkMonitor. Two services from one image:
 #   network-collector  polls the Deco / pings / scans (bridge network in dev, host network on the server)
-#   network            web UI + hub module contract, on the shared hsh_net (start the hub stack at the repo root first)
+#   network            web UI + hub module contract, on the shared hsh_net
 #
-#   docker compose up -d --build                                            (Windows dev)
-#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build       (Ubuntu server)
-name: hsh-network
+# Started by the root compose.yaml. From the repo root:  docker compose up -d --build network network-collector
+# On the Ubuntu server, the root .env adds compose.prod.yaml (see README.md).
+name: hsh-hub                # same project as the root compose.yaml, which includes this file
 
 x-common: &common
   build: .
-  image: hsh-network:latest
   restart: unless-stopped
+  labels:
+    hsh.module: network      # groups the containers on the System page
   env_file:
     - path: .env
       required: false
@@ -45,4 +46,4 @@ services:
 
 networks:
   hsh_net:
-    external: true
+    name: hsh_net

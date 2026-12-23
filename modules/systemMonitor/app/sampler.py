@@ -43,7 +43,9 @@ class Sampler:
     # ----- sampling -----
 
     def _one(self, c: dict) -> dict:
-        row = dict(c, cpu_pct=None, mem_bytes=None, mem_limit=None, restarts=0, exit_code=None,
+        # If Docker doesn't answer below, keep the last known count: 0 would look like a new container.
+        known = next((p["restarts"] for p in self.peek()["containers"] if p["id"] == c["id"]), 0)
+        row = dict(c, cpu_pct=None, mem_bytes=None, mem_limit=None, restarts=known, exit_code=None,
                    oom=False, started_at=None)
         try:
             ins = self.docker.inspect(c["id"])

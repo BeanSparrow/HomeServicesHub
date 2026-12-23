@@ -10,7 +10,7 @@ RANK = {"debug": 0, "info": 1, "warn": 2, "crit": 3}
 TOOL = {
     "description": (
         "Read recent log lines from one Home Services Hub container, oldest first. `container` is the full name "
-        "(e.g. hsh-network-network-collector-1) or a unique service name (e.g. network-collector). Optional: "
+        "(e.g. hsh-hub-network-collector-1) or a unique service name (e.g. network-collector). Optional: "
         "`tail` lines (default 100, max 500), `since_minutes` (max 1440), `contains` (case-insensitive text), "
         "`level` 'warn' (warnings and errors) or 'error' (errors only). Each line has a local timestamp and a "
         "best-effort level (info/warn/crit/debug)."

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_spread.html" import show, star with context %}
+{% block title %}{{ long_day(day) }}{% endblock %}
+{% block heading %}{{ long_day(day) }}{% endblock %}
+{% block back %}{{ url_for('life.show_year', year=day[:4]|int) }}{% endblock %}
+{% block back_label %}Back to {{ day[:4] }}{% endblock %}
+{% block right %}{% if spread %}{{ star(day, spread.starred) }}{% endif %}{% endblock %}
+{% block content %}
+{% if spread %}{{ show(spread, False) }}
+{% elif sealed %}<p class="empty">This day opens in the morning.</p>
+{% else %}<p class="empty">Nobody wrote about this day. <a href="{{ url_for('life.write', day=day) }}">Add your page</a></p>{% endif %}
+<nav class="pager" aria-label="Days">
+  {% if before %}<a href="{{ url_for('life.show_day', day=before) }}" rel="prev">← {{ long_day(before, before[:4] != day[:4]) }}</a>{% else %}<span></span>{% endif %}
+  {% if after %}<a href="{{ url_for('life.show_day', day=after) }}" rel="next">{{ long_day(after, after[:4] != day[:4]) }} →</a>{% endif %}
+</nav>
+{% endblock %}

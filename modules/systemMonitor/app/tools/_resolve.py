@@ -10,7 +10,7 @@ def docker(ctx):
 
 
 def resolve(ctx, ref: str) -> dict:
-    """Find an HSH container by full name (hsh-network-network-1) or by unique service name (network)."""
+    """Find an HSH container by full name (hsh-hub-network-1) or by unique service name (network)."""
     try:
         containers = docker(ctx).containers()
     except DockerError as exc:

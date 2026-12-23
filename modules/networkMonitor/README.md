@@ -63,25 +63,25 @@ Copy `.env.example` to `.env` and fill in your values. The password never leaves
 
 ## Run
 
-Start the hub stack (repo root, `../..`) first. The `network` web service joins its `hsh_net` network.
+The root `compose.yaml` starts this module with everything else. To start or update just this one, from the repo root:
 
 ```powershell
-docker compose up -d --build                # collector (ping sweep) + web UI
+docker compose up -d --build network network-collector     # web UI + collector (ping sweep)
 docker compose logs -f network-collector
 ```
 
 Then open <http://localhost/network/>, or tap the Network tile on the dashboard.
 
-If the hub stack was already running, reload Caddy so it picks up `proxy/routes/network.caddy`:
+If the hub was already running, reload Caddy so it picks up `proxy/routes/network.caddy`:
 
 ```powershell
-cd ..\..; docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
+docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
 ```
 
-On the Ubuntu server, the collector uses host networking and ARP scanning:
+On the Ubuntu server, the collector uses host networking and ARP scanning. Add this line to the root `.env` there, and the usual `docker compose up -d --build` picks it up:
 
-```bash
-docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+```
+COMPOSE_FILE=compose.yaml:modules/networkMonitor/compose.prod.yaml
 ```
 
 Verify a build by running every job once and printing the results:

@@ -1,0 +1,12 @@
+# ourLife ("Our Life"): /life/  ->  container "life" port 5000.
+redir /life /life/ 308
+
+handle_path /life/* {
+	# Internal endpoints: the hub and the MCP gateway call life:5000 directly.
+	@internal path /api/tools /api/tools/* /api/admin
+	respond @internal "Not found" 404
+
+	reverse_proxy life:5000 {
+		header_up X-Forwarded-Prefix /life
+	}
+}

@@ -1,6 +1,7 @@
 """Small Docker Engine API client (through the filtered socket proxy) plus pure parsing helpers.
 
 Only HSH containers are visible: compose projects whose name starts with the configured prefix.
+They are grouped by the module named in their `hsh.module` label; the rest by project.
 Every per-container call resolves the name through `find()` first, so the scope is enforced here
 even though the socket proxy can't filter by label.
 """
@@ -15,11 +16,13 @@ import requests
 
 PROJECT_LABEL = "com.docker.compose.project"
 SERVICE_LABEL = "com.docker.compose.service"
+MODULE_LABEL = "hsh.module"             # set in each module's compose.yaml
 NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$")
 HEALTH_RE = re.compile(r"\((healthy|unhealthy|health: starting)\)")
 
-# Stack display names; unknown projects fall back to the title-cased project suffix.
-STACK_NAMES = {"hub": "Hub", "network": "Network", "mcp": "AI Access", "system": "System", "template": "Template"}
+# Display names; anything else is title-cased.
+STACK_NAMES = {"hub": "Hub", "network": "Network", "mcp": "AI Access", "system": "System", "template": "Template",
+               "nook": "Reading Nook", "life": "Our Life"}
 
 
 class DockerError(Exception):
@@ -30,9 +33,8 @@ class DockerError(Exception):
 
 # ---------- pure helpers (unit-tested) ----------
 
-def stack_label(project: str, prefix: str) -> str:
-    short = project[len(prefix):] if project.startswith(prefix) else project
-    return STACK_NAMES.get(short, short.replace("-", " ").title() or project)
+def stack_label(module: str) -> str:
+    return STACK_NAMES.get(module, module.replace("-", " ").title() or module)
 
 
 def health_from_status(status_text: str) -> str | None:
@@ -51,11 +53,13 @@ def summarize(c: dict, prefix: str) -> dict | None:
         return None
     names = c.get("Names") or [""]
     name = names[0].lstrip("/")
+    module = labels.get(MODULE_LABEL) or project[len(prefix):] or project
     return {
         "id": c.get("Id", "")[:64],
         "name": name,
         "project": project,
-        "stack": stack_label(project, prefix),
+        "module": module,
+        "stack": stack_label(module),
         "service": labels.get(SERVICE_LABEL, name),
         "image": c.get("Image", ""),
         "state": c.get("State", ""),
@@ -190,10 +194,10 @@ class Docker:
         return self._req("GET", "/_ping", timeout=3).text.strip() == "OK"
 
     def containers(self) -> list[dict]:
-        """All HSH containers (any state), sorted by project then service."""
+        """All HSH containers (any state), sorted by module then service."""
         data = self._req("GET", "/containers/json", params={"all": "1"}).json()
         out = [s for s in (summarize(c, self.prefix) for c in data) if s]
-        return sorted(out, key=lambda s: (s["project"], s["service"], s["name"]))
+        return sorted(out, key=lambda s: (s["module"], s["service"], s["name"]))
 
     def find(self, name: str) -> dict:
         """Resolve a container name within the HSH scope, or raise 404."""

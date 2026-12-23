@@ -24,7 +24,7 @@
     </div>
     <div class="sm-head__actions">
       <button id="restart" class="hsh-btn" type="button" data-url="{{ url_for('api_restart', name=c.name) }}"
-              data-name="{{ c.stack }} · {{ c.service }}" data-self="{{ 1 if self_stack or c.project == 'hsh-hub' else 0 }}">
+              data-name="{{ c.stack }} · {{ c.service }}" data-self="{{ 1 if self_stack else 0 }}">
         <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#refresh"/></svg>Restart
       </button>
     </div>

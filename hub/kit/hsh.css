@@ -28,28 +28,28 @@
   --hsh-tap: 48px;
   --hsh-header-h: 72px;
   --hsh-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 6px 18px rgb(0 0 0 / .05);
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --hsh-bg: #121413;
-    --hsh-surface: #1b1e1d;
-    --hsh-surface-2: #242826;
-    --hsh-ink: #e9ecea;
-    --hsh-muted: #9aa29e;
-    --hsh-line: #2e3331;
-    --hsh-accent: #6cc3a7;
-    --hsh-accent-ink: #0f1a16;
-    --hsh-accent-soft: #1d2e28;
-    --hsh-ok: #5fca8b;
-    --hsh-warn: #e6ad4c;
-    --hsh-crit: #ef7468;
-    --hsh-off: #6a716d;
-    --hsh-warn-soft: #2f2716;
-    --hsh-crit-soft: #33201e;
-    --hsh-shadow: 0 1px 2px rgb(0 0 0 / .4);
-  }
+/* theme.js sets data-theme. :where() keeps this as easy to override as :root, so modules can set their own colors. */
+:root:where([data-theme="dark"]) {
+  --hsh-bg: #121413;
+  --hsh-surface: #1b1e1d;
+  --hsh-surface-2: #242826;
+  --hsh-ink: #e9ecea;
+  --hsh-muted: #9aa29e;
+  --hsh-line: #2e3331;
+  --hsh-accent: #6cc3a7;
+  --hsh-accent-ink: #0f1a16;
+  --hsh-accent-soft: #1d2e28;
+  --hsh-ok: #5fca8b;
+  --hsh-warn: #e6ad4c;
+  --hsh-crit: #ef7468;
+  --hsh-off: #6a716d;
+  --hsh-warn-soft: #2f2716;
+  --hsh-crit-soft: #33201e;
+  --hsh-shadow: 0 1px 2px rgb(0 0 0 / .4);
+  color-scheme: dark;
 }
 
 /* ---------- Base ---------- */

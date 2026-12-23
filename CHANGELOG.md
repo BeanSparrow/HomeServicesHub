@@ -3,7 +3,15 @@
 All notable changes to this service. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed (breaking)
+- 2026-12-23: **One command starts everything.** The root `compose.yaml` includes every registered module, so the hub and modules are now one Compose project (`hsh-hub`) that creates `hsh_net` itself. Each module keeps its own `compose.yaml`, `.env` and `data/`. Existing installs: remove the old containers once (see *Moving from separate stacks* in the README).
+
 ### Added
+- 2026-12-23: **Auto / Light / Dark** button on the dashboard, remembered per device and shared by every module. New kit script `theme.js` (`HSH.theme`) sets `data-theme` on `<html>`; `hsh.css` uses that instead of `prefers-color-scheme`, so a page that doesn't load it is always light. Icons `sun`, `moon`, `auto`.
+- 2026-12-23: Dashboard header fits a phone, and module icons are lighter in dark mode.
+- 2026-12-23: **Storage on the Admin page:** space used and free per drive, and each module's share. Modules report it through the new optional `GET /api/admin`, which can also add links there. The hub reads it only when the Admin page opens. Tests in `hub/tests/`.
+- 2026-12-23: **Our Life (ourLife)** registered: `modules.yaml` entry (`life`) and `proxy/routes/life.caddy` (blocks `/api/tools*` and `/api/admin`). Kit icon `album`.
+- 2026-12-23: `002_member_ids.sql`: a new member never gets a deleted member's id, so they can't inherit that person's pages in a module. Existing members and PINs are unchanged.
 - 2026-12-23: **The Reading Nook (readingNook)** registered: `modules.yaml` entry (`nook`) and `proxy/routes/nook.caddy` (with the `@tools` block). Kit icon `book`.
 - 2026-11-28: **Module placement.** `modules.yaml` entries take `placement: dashboard` (default) or `admin`. Admin modules get no dashboard tile; they're listed under a new **Admin tools** section on the Admin page (with their widget stats), and the Modules table marks them *Admin only*. Their alerts still appear on the dashboard. System (`system`) is now `placement: admin`.
 - 2026-11-28: **System (systemMonitor)** registered: `modules.yaml` entry and `proxy/routes/system.caddy` (with the `@tools` block). Kit icon `server`.

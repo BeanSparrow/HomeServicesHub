@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ year }} Yearbook{% endblock %}
+{% block heading %}{{ year }}{% endblock %}
+{% block right %}
+{% for y in years|sort if y != year and (y == year - 1 or y == year + 1) %}<a class="quiet" href="{{ url_for('life.show_year', year=y) }}">{{ y }}</a>{% endfor %}
+{% endblock %}
+{% block content %}
+<section class="opening">
+  <div class="volume volume--big" style="--cloth:{{ cloth(year) }}">
+    {% if cover %}<img src="{{ url_for('life.photo', photo_id=cover, size='page') }}" alt="">{% endif %}
+    <span class="volume__title">{{ year }}</span><span class="volume__days">{{ module.name }}</span>
+  </div>
+  <div class="opening__side">
+    <p class="opening__count"><strong>{{ marks|length }} day{{ '' if marks|length == 1 else 's' }}</strong>, {{ '{:,}'.format(photos) }} photo{{ '' if photos == 1 else 's' }}{% if not over %} so far{% endif %}.</p>
+    <div class="opening__links">
+      {% if stars %}<a class="big" href="{{ url_for('life.story', year=year, starred='') }}">Read the highlights</a>{% endif %}
+      {% if can_close %}<a class="line" href="{{ url_for('life.closing', year=year) }}">Your closing note</a>{% endif %}
+      {% if marks %}<a class="line" href="{{ url_for('life.download', year=year) }}">Save a copy of {{ year }}</a>{% endif %}
+    </div>
+    {% if not stars and marks %}<p class="muted">Star a day while reading it and it joins the highlights.</p>{% endif %}
+  </div>
+</section>
+{% if notes %}
+<section class="album closing-notes{{ ' album--one' if notes|length == 1 }}">
+  {% for n in notes %}<article class="paper hand-{{ n.id % 2 }}" style="--p:{{ n.color }}"><header class="paper__who">{{ n.name }}, looking back</header><div class="paper__text">{{ n.text }}</div></article>{% endfor %}
+</section>
+{% endif %}
+<div class="chips" id="chips" role="group" aria-label="Show">
+  <button class="chip" type="button" aria-pressed="true" data-show="all">Every day</button>
+  <button class="chip" type="button" aria-pressed="false" data-show="star">Starred</button>
+  {% for p in people %}<button class="chip" type="button" aria-pressed="false" data-show="{{ p.id }}">{{ p.name }}</button>{% endfor %}
+</div>
+<div class="months" id="months">
+  {% for m in months %}
+  <section class="month">
+    <h2>{% if m.filled %}<a href="{{ url_for('life.story', year=year, month=m.n) }}">{{ m.name }}</a>{% else %}{{ m.name }}{% endif %}</h2>
+    <div class="month__days">
+      {% for _ in range(m.blanks) %}<span></span>{% endfor %}
+      {% for d in m.days %}
+      {% set mark = marks.get(d) %}
+      {% if mark %}
+      <a class="cell{{ ' cell--star' if mark.starred }}{{ ' cell--words' if not mark.photo }}" href="{{ url_for('life.show_day', day=d) }}" data-people="{{ mark.people|join(' ') }}" aria-label="{{ long_day(d, False) }}: {{ mark.names|join(' and ') }}{{ ', starred' if mark.starred }}">
+        {% if mark.photo %}<img src="{{ url_for('life.photo', photo_id=mark.photo, size='tile') }}" alt="" loading="lazy">{% endif %}
+        <b>{{ d[8:]|int }}</b><span class="cell__inks">{% for c in mark.colors %}<i style="--p:{{ c }}"></i>{% endfor %}</span>
+      </a>
+      {% else %}<span class="cell cell--empty{{ ' cell--ahead' if d >= today }}">{{ d[8:]|int }}</span>{% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

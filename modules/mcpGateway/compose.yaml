@@ -1,11 +1,14 @@
-# mcpGateway: MCP server for AI clients on the LAN. Start the hub stack (repo root) first (it creates hsh_net).
-#   docker compose up -d --build        stop it (docker compose stop) to turn all AI access off
-name: hsh-mcp
+# mcpGateway: MCP server for AI clients on the LAN. Started by the root compose.yaml.
+# From the repo root:  docker compose up -d --build mcpgateway
+# To turn all AI access off:  docker compose stop mcpgateway
+name: hsh-hub                # same project as the root compose.yaml, which includes this file
 
 services:
   mcpgateway:                # internal DNS name used by the hub (modules.yaml + proxy route)
     build: .
     restart: unless-stopped
+    labels:
+      hsh.module: mcp        # groups the containers on the System page
     env_file:
       - path: .env
         required: false
@@ -22,4 +25,4 @@ services:
 
 networks:
   hsh_net:
-    external: true
+    name: hsh_net

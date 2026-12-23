@@ -1,14 +1,14 @@
 # systemMonitor ("System")
 
-A runtime view of the hub's own Docker containers: state, health checks, CPU and memory, and **live logs**, grouped by stack. A container can be restarted with a household PIN. How it works: [ARCHITECTURE.md](ARCHITECTURE.md).
+A runtime view of the hub's own Docker containers: state, health checks, CPU and memory, and **live logs**, grouped by module. A container can be restarted with a household PIN. How it works: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Run
 
-The hub stack (repo root, `../..`) must already be running.
+The root `compose.yaml` starts this module with everything else. To start or update just this one, from the repo root:
 
 ```powershell
-copy .env.example .env      # set TZ to your timezone so log times are local
-docker compose up -d --build
+copy modules\systemMonitor\.env.example modules\systemMonitor\.env      # set TZ to your timezone so log times are local
+docker compose up -d --build system
 ```
 
 This starts two containers:
@@ -22,7 +22,7 @@ The hub entry (`hub/config/modules.yaml`) and route (`proxy/routes/system.caddy`
 | Page | What you get |
 |---|---|
 | **Where** | **Admin → Admin tools → System** (no dashboard tile; `placement: admin` in `hub/config/modules.yaml`). Its alerts still show on the dashboard. The page itself isn't PIN-locked; Restart is. |
-| **Overview** (`/system/`) | Every HSH container by stack: status, health, uptime, automatic restarts, CPU, memory, 1 h CPU sparkline. Refreshes every 10 s. |
+| **Overview** (`/system/`) | Every HSH container by module: status, health, uptime, automatic restarts, CPU, memory, 1 h CPU sparkline. Refreshes every 10 s. |
 | **Container** (tap a row) | **Logs:** last 200–5000 lines, stdout/stderr, level filter (warnings+, errors), text filter, follow (new lines every 2 s; scroll up to pause auto-scroll), wrap, download everything Docker kept. **Health & stats:** 24 h CPU and memory, last health-check results. **Restart** (PIN). |
 
 Admin tools card: containers running, health, total CPU and memory. Alerts: unhealthy, restart loop, unexpected exit, Docker unreachable.

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block back %}/{% endblock %}
+{% block back_label %}Back to home{% endblock %}
+{% block right %}<button class="quiet" type="button" id="bye">Not {{ me.name }}?</button>{% endblock %}
+{% block content %}
+<div class="home">
+  <section class="home__today">
+    <p class="home__date">{{ long_day(today) }}</p>
+    <a class="big" href="{{ url_for('life.write') }}">{{ "Add to today's page" if begun else "Write today's page" }}</a>
+    <p class="home__note">It stays sealed until morning.</p>
+  </section>
+
+  {% if latest %}
+  <a class="envelope{{ ' envelope--fresh' if fresh }}" id="envelope" href="{{ url_for('life.show_day', day=latest) }}" data-day="{{ latest }}">
+    <span class="envelope__back"></span>
+    <span class="envelope__letter"><strong>{{ long_day(latest, False) }}</strong></span>
+    <span class="envelope__front"></span><span class="envelope__flap"></span><span class="envelope__seal" style="--cloth:{{ cloth(today.year) }}"></span>
+    <span class="envelope__label">{{ "Yesterday is ready to open" if fresh else "The latest page" }}</span>
+  </a>
+  {% endif %}
+</div>
+
+{% if memories %}
+<section class="block">
+  <h2>On this day</h2>
+  <div class="memories">
+    {% for m in memories %}
+    {% set photo = (m.pages|map(attribute='photos')|sum(start=[])|first) %}
+    <a class="memory" href="{{ url_for('life.show_day', day=m.day) }}">
+      {% if photo %}<img src="{{ url_for('life.photo', photo_id=photo.id, size='tile') }}" alt="" loading="lazy">{% endif %}
+      <span><strong>{{ m.day[:4] }}</strong><br>{{ (m.pages|map(attribute='text')|select|first|default('', true))|truncate(90) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="block">
+  <h2>Yearbooks</h2>
+  {% if years %}
+  <div class="volumes">
+    {% for y in years %}
+    <a class="volume" href="{{ url_for('life.show_year', year=y.year) }}" style="--cloth:{{ cloth(y.year) }}" aria-label="{{ y.year }}, {{ y.days }} days">
+      {% if y.cover %}<img src="{{ url_for('life.photo', photo_id=y.cover, size='page') }}" alt="">{% endif %}
+      <span class="volume__title">{{ y.year }}</span><span class="volume__days">{{ y.days }} day{{ '' if y.days == 1 else 's' }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  <form class="find" action="{{ url_for('life.search') }}"><input class="hsh-input" type="search" name="q" placeholder="Search every year" aria-label="Search every year" required><button class="hsh-btn" type="submit">Search</button></form>
+  {% else %}
+  <p class="empty">The {{ today.year }} Yearbook begins the morning after the first page.</p>
+  {% endif %}
+</section>
+{% endblock %}

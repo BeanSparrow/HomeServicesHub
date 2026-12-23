@@ -1,6 +1,6 @@
 # systemMonitor — Architecture (v0.1, built)
 
-The **System** module shows the hub's own Docker containers: their state, health checks, CPU and memory, and their logs, live, in the browser. Think of it as the runtime view of each "deploy package" (compose stack).
+The **System** module shows the hub's own Docker containers: their state, health checks, CPU and memory, and their logs, live, in the browser. Think of it as the runtime view of each module.
 
 System context: [`docs/FDS.html`](../../docs/FDS.html) §8.6. Module contract: [root README](../../README.md#module-contract).
 
@@ -8,7 +8,7 @@ System context: [`docs/FDS.html`](../../docs/FDS.html) §8.6. Module contract: [
 
 | Topic | Decision |
 |---|---|
-| Scope | Only HSH containers: compose projects whose name starts with `hsh-`. Grouped by stack. |
+| Scope | Only HSH containers: compose projects whose name starts with `hsh-` (normally just `hsh-hub`). Grouped by the `hsh.module` label each module's `compose.yaml` sets; containers without it go under their project, so the proxy and hub show as *Hub*. |
 | Control | View for everyone. **Restart** needs a household PIN and is audited in the hub. Nothing else (no stop, start, exec, create). |
 | Logs | Read straight from Docker on demand. No copy is kept, so what you see is what Docker retains (each service rotates at 5 MB × 3 files). |
 | Live follow | The browser polls every 2 s for lines newer than the last one it has (a nanosecond cursor). No long-held connections, so it works through Caddy and gunicorn threads stay free. |
@@ -81,7 +81,7 @@ All four contract endpoints read `Sampler.peek()` and never call Docker or the h
   |---|---|
   | crit | A container's health check reports `unhealthy` |
   | crit | A container is `restarting`, or exited/dead with an exit code other than 0 or 143, or was OOM-killed |
-  | warn | Restart count went up by 2 or more in the last 15 min (restart loop) |
+  | warn | 2 or more restarts in the last 15 min, the latest under 5 min ago. Replacing or manually starting a container starts the count again. |
   | warn | Docker unreachable from the sampler |
 
   `docker compose stop` exits with 0 or 143 and `down` removes the container, so planned stops don't alert.

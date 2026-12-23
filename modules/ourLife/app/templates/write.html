@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Write · {{ module.name }}{% endblock %}
+{% block heading %}{{ "Today" if is_today else "Another day" }}{% endblock %}
+{% block right %}
+<label class="otherday">{{ "Different day" if is_today else "Change day" }}<input type="date" id="day" value="{{ day }}" max="{{ today }}" aria-label="Write about a different day"></label>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='write.js') }}?v={{ module.version }}" defer></script>{% endblock %}
+{% block content %}
+<section class="writing" id="writing">
+  <article class="paper paper--mine hand-{{ me.id % 2 }}" style="--p:{{ me.color }}">
+    <header class="paper__who">{{ long_day(day) }}</header>
+    {% if page.locked %}
+    <p class="paper__lock">This page is locked{{ '' if page.text or page.rows else ' and empty' }}. <a href="{{ url_for('life.admin', day=day) }}">Reopen it for an hour</a> to fix something.</p>
+    <div class="prints">{% with rows = page.rows, edit = False %}{% include "_prints.html" %}{% endwith %}</div>
+    <div class="paper__text">{{ page.text }}</div>
+    {% else %}
+    <div class="offer" id="offer" hidden></div>
+    <div class="prints" id="prints">{% with rows = page.rows, edit = True %}{% include "_prints.html" %}{% endwith %}</div>
+    <div class="tools">
+      <label class="tool tool--add"><input type="file" id="files" accept="image/*" multiple><span>Add photos</span></label>
+      <button class="tool" type="button" id="shuffle" hidden>Shuffle</button>
+      <span class="tools__busy" id="busy" role="status"></span>
+    </div>
+    <textarea class="paper__text" id="text" maxlength="20000" placeholder="{{ prompt }}" aria-label="Your thoughts">{{ page.text }}</textarea>
+    {% endif %}
+  </article>
+  {% if not page.locked %}
+  <footer class="writing__foot">
+    <p id="status" role="status"></p>
+    <button class="big" type="button" id="done">{{ "Seal it" if is_today else "Done" }}</button>
+  </footer>
+  {% endif %}
+</section>
+<script type="application/json" id="state">{{ {'page': state, 'today': is_today, 'read': url_for('life.show_day', day=day)}|tojson }}</script>
+{% endblock %}

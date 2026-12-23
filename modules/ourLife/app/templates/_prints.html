@@ -1,0 +1,19 @@
+{#- rows: from pages.arrange(). edit: captions become inputs and each print can be taken off. -#}
+{% for row in rows %}
+<div class="prints__row" style="width:{{ row.width }}%;align-self:{{ {'start': 'flex-start', 'end': 'flex-end'}.get(row.side, 'center') }}">
+  {% for p in row.photos %}
+  <figure class="print print--{{ p.hold }}" style="flex-grow:{{ p.shape }};--tilt:{{ p.tilt }}deg;--turn:{{ p.tape }}deg" data-id="{{ p.id }}">
+    {% if edit %}
+    <img src="{{ url_for('life.photo', photo_id=p.id, size='page') }}" alt="{{ p.caption or 'Your photo' }}" style="aspect-ratio:{{ p.shape }}">
+    <input class="print__caption" value="{{ p.caption }}" maxlength="200" placeholder="Caption" aria-label="Caption" autocomplete="off">
+    <button class="print__off" type="button" aria-label="Take this photo off the page">×</button>
+    {% else %}
+    <button class="print__open" type="button" aria-label="Open photo{{ ': ' ~ p.caption if p.caption }}">
+      <img src="{{ url_for('life.photo', photo_id=p.id, size='page') }}" alt="{{ p.caption }}" loading="lazy" style="aspect-ratio:{{ p.shape }}">
+    </button>
+    {% if p.caption %}<figcaption class="print__caption">{{ p.caption }}</figcaption>{% endif %}
+    {% endif %}
+  </figure>
+  {% endfor %}
+</div>
+{% endfor %}

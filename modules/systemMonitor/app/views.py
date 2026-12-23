@@ -84,10 +84,9 @@ def merged(app) -> tuple[list[dict], str | None]:
 def group_stacks(containers: list[dict]) -> list[dict]:
     stacks: dict[str, dict] = {}
     for c in containers:
-        st = stacks.setdefault(c["project"], {"project": c["project"], "stack": c["stack"], "containers": []})
+        st = stacks.setdefault(c["module"], {"module": c["module"], "stack": c["stack"], "containers": []})
         st["containers"].append(c)
-    order = {"hsh-hub": 0}
-    return sorted(stacks.values(), key=lambda s: (order.get(s["project"], 1), s["stack"]))
+    return sorted(stacks.values(), key=lambda s: (s["module"] != "hub", s["stack"]))
 
 
 def series(conn, name: str, column: str, hours: float, now: datetime) -> list[list]:
@@ -158,7 +157,7 @@ def register(app):
         tab = request.args.get("tab", "logs")
         return render_template("container.html", c=detail, checks=health_log(ins, 8), charts=charts,
                                has_samples=len(cpu) >= 2, tab=tab if tab in ("logs", "stats") else "logs",
-                               tails=TAILS, now=now, self_stack=c["project"] == app.config["PREFIX"] + "system")
+                               tails=TAILS, now=now, self_stack=c["module"] in ("hub", "system"))
 
     # ----- JSON API -----
 

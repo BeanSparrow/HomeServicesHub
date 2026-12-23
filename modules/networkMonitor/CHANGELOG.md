@@ -3,6 +3,11 @@
 All notable changes to this service. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+- 2026-12-23: Follows the Auto / Light / Dark choice made on the dashboard (loads the kit's `theme.js`).
+- 2026-12-23: Started by the root `compose.yaml`, which includes this module's. Its Compose project is now `hsh-hub`; settings and data stay in this folder. Containers from the old project must be removed once (see the root README, *Moving from separate stacks*).
+- 2026-12-23: The two services no longer share one image name; built together, they collided. On the server, the root `.env` adds `compose.prod.yaml` through `COMPOSE_FILE`.
+
 ### Added
 - 2026-11-28: **AI tools** for the MCP gateway, one file per tool in `web/tools/`:
   - read: `list_devices`, `get_device`, `internet_status`, `mesh_status`, `speedtest_history`, `system_status`

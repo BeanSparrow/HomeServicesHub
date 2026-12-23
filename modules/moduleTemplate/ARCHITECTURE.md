@@ -6,7 +6,7 @@
 |---|---|---|
 | `moduletemplate` | `http://moduletemplate:5000` | `/template/` (via Caddy, prefix stripped) |
 
-Flask + gunicorn (2 workers × 4 threads). The module joins the external network `hsh_net`. It keeps no in-memory state, so it can run multiple workers safely.
+Flask + gunicorn (2 workers × 4 threads). The module joins the shared network `hsh_net`. It keeps no in-memory state, so it can run multiple workers safely.
 
 ## Code map
 

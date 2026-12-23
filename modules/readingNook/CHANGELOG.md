@@ -3,6 +3,10 @@
 All notable changes to this service. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+- 2026-12-23: Follows the Auto / Light / Dark choice made on the dashboard (loads the kit's `theme.js`). The lamp still wins once it has been used.
+- 2026-12-23: Started by the root `compose.yaml`, which includes this module's. Its Compose project is now `hsh-hub`; settings and data stay in this folder. Containers from the old project must be removed once (see the root README, *Moving from separate stacks*).
+
 ### Added
 - 2026-12-23: **Sort your books** (version 0.2.0). Books found on an e-reader wait on a pile (`002_sort_pile.sql`) and are sorted one cover at a time at `/sort`, with stars and a finish date. `tools/load_sort_pile.py` loads the pile. 45 tests.
 - 2026-12-23: **The Reading Nook**, first version.

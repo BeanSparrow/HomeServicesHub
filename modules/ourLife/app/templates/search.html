@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block heading %}Search{% endblock %}
+{% block content %}
+<form class="find find--full">
+  <input class="hsh-input" type="search" name="q" value="{{ q }}" placeholder="Search every year" aria-label="Search for">
+  <select class="hsh-input" name="who" aria-label="Whose pages"><option value="">Both of you</option>{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if person == p.id }}>{{ p.name }}</option>{% endfor %}</select>
+  <select class="hsh-input" name="year" aria-label="Year"><option value="">Every year</option>{% for y in years %}<option {{ 'selected' if year == y }}>{{ y }}</option>{% endfor %}</select>
+  <button class="hsh-btn hsh-btn--primary" type="submit">Search</button>
+</form>
+{% if q %}
+<p class="muted">{{ found|length }}{{ '+' if found|length == 200 }} page{{ '' if found|length == 1 else 's' }}</p>
+<ol class="hits">
+  {% set seen = namespace(year='') %}
+  {% for h in found %}
+  {% if h.day[:4] != seen.year %}{% set seen.year = h.day[:4] %}<li class="hits__year">{{ seen.year }}</li>{% endif %}
+  <li><a class="hit" href="{{ url_for('life.show_day', day=h.day) }}">
+    {% if h.photo %}<img src="{{ url_for('life.photo', photo_id=h.photo, size='tile') }}" alt="" loading="lazy">{% else %}<i style="--p:{{ h.color }}"></i>{% endif %}
+    <span><strong>{{ long_day(h.day, False) }}</strong> <small>{{ h.name }}</small><br>{% for text, on in h.pieces %}{% if on %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</span>
+  </a></li>
+  {% endfor %}
+</ol>
+{% endif %}
+{% endblock %}

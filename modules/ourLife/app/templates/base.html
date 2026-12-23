@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ module.name }}{% endblock %}</title>
+  <link rel="icon" href="{{ kit }}/app-icon.svg" type="image/svg+xml">
+  <script src="{{ kit }}/theme.js"></script>
+  <link rel="stylesheet" href="{{ kit }}/hsh.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='life.css') }}?v={{ module.version }}">
+  <script src="{{ kit }}/hsh.js" defer></script>
+  <script src="{{ url_for('static', filename='life.js') }}?v={{ module.version }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body data-base="{{ url_for('life.home') }}" class="{% block body_class %}{% endblock %}">
+  <header class="hsh-header">
+    <a class="hsh-btn hsh-btn--ghost hsh-btn--icon" href="{% block back %}{{ url_for('life.home') }}{% endblock %}" aria-label="{% block back_label %}Back to {{ module.name }}{% endblock %}">
+      <svg class="hsh-icon"><use href="{{ kit }}/icons.svg#arrow-left"/></svg>
+    </a>
+    <h1 class="hsh-header__title">{% block heading %}{{ module.name }}{% endblock %}</h1>
+    <div class="hsh-header__right">{% block right %}{% endblock %}</div>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

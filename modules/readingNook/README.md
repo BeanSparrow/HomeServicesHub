@@ -4,14 +4,14 @@ A bookshelf for one avid reader: every book read, the one being read now, and th
 
 ## Run
 
-The hub stack (repo root, `../..`) must already be running.
+The root `compose.yaml` starts this module with everything else. To start or update just this one, from the repo root:
 
 ```powershell
-copy .env.example .env      # then set NOOK_NAME, TZ and (optional) DISCORD_WEBHOOK_URL
-docker compose up -d --build
+copy modules\readingNook\.env.example modules\readingNook\.env      # then set NOOK_NAME, TZ and (optional) DISCORD_WEBHOOK_URL
+docker compose up -d --build nook
 ```
 
-Open <http://localhost/nook/>. The hub entry (`hub/config/modules.yaml`) and route (`proxy/routes/nook.caddy`) are already in place. If the hub was running before you got this module, rebuild it once for the new `book` icon and reload the proxy, from the repo root:
+Open <http://localhost/nook/>. The hub entry (`hub/config/modules.yaml`) and route (`proxy/routes/nook.caddy`) are already in place. If the hub was running before you got this module, update everything once (for the new `book` icon) and reload the proxy:
 
 ```powershell
 docker compose up -d --build
@@ -39,7 +39,7 @@ docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile
 
 1. In Discord, open the channel's settings → **Integrations** → **Webhooks** → **New Webhook** → **Copy Webhook URL**.
 2. Paste it into `.env` as `DISCORD_WEBHOOK_URL=`. Treat it like a password.
-3. Run `docker compose up -d` in this folder to pick it up.
+3. Run `docker compose up -d nook` from the repo root to pick it up.
 4. For a buzz on your phone, set that channel's notifications to **All Messages**.
 
 The link in the message uses the address the request came from, so it opens on your phone when the tablet uses the server's LAN address (not `localhost`) and the phone is on the home network.
@@ -55,7 +55,7 @@ The link in the message uses the address the request came from, so it opens on y
    ```
 
    `loaded` is the day the file was copied to the e-reader. `opened` is the day it was last opened there; it is offered as the finish date. The top of the script lists the other fields.
-2. Load it, from this folder. Always run it inside the container: SQLite can't safely share an open database between Windows and Docker.
+2. Load it, from the repo root. Always run it inside the container: SQLite can't safely share an open database between Windows and Docker.
 
    ```powershell
    docker compose exec nook python tools/load_sort_pile.py /data/nook-import/sort-list.json /data
@@ -86,7 +86,7 @@ An AI device with read access can read the reviews.
 
 ## Backup
 
-Everything is in `data/` (git-ignored): `nook.db` and `covers/`, plus `nook-import/` if books were loaded from an e-reader. Stop the module with `docker compose stop`, copy the whole folder, then `docker compose start`. Nothing backs it up automatically yet.
+Everything is in `data/` (git-ignored): `nook.db` and `covers/`, plus `nook-import/` if books were loaded from an e-reader. From the repo root, stop the module with `docker compose stop nook`, copy the whole folder, then `docker compose start nook`. Nothing backs it up automatically yet.
 
 ## Tests
 
